@@ -42,16 +42,17 @@ connection.
 
 ## Layout
 
-| Path            | What it is                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| `index.html`    | The five screens: home, preview, working, result, settings                                     |
-| `src/main.ts`   | Entry point: styles, service worker, start                                                     |
-| `src/ui/`       | DOM wiring: screen flow (`app.ts`), notebook layout (`notebook.ts`), photo resize (`photo.ts`) |
-| `src/lib/`      | Pure logic, no DOM: prompt, API call, schema, math parser and renderer, storage                |
-| `test/lib/`     | Vitest tests mirroring `src/lib/`                                                              |
-| `public/icons/` | App icons, generated from `docs/icons/icon.svg` by `pnpm icons`                                |
-| `scripts/`      | `setup.mjs`, `render-icons.mjs`                                                                |
-| `docs/`         | Hosting options, icon source                                                                   |
+| Path                              | What it is                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `index.html`                      | The five screens: home, preview, working, result, settings                                                         |
+| `src/main.ts`                     | Entry point: styles, service worker, start                                                                         |
+| `src/ui/`                         | DOM wiring: screen flow (`app.ts`), notebook layout (`notebook.ts`), photo resize (`photo.ts`)                     |
+| `src/lib/`                        | Pure logic, no DOM: prompt, API call, schema, math parser and renderer, storage                                    |
+| `test/lib/`                       | Vitest tests mirroring `src/lib/`                                                                                  |
+| `public/icons/`                   | App icons, generated from `docs/icons/icon.svg` by `pnpm icons`                                                    |
+| `scripts/`                        | `setup.mjs`, `render-icons.mjs`                                                                                    |
+| `docs/`                           | Hosting options, icon source                                                                                       |
+| `.claude/skills/frontend-design/` | Anthropic's frontend-design skill (v1.1.1, Apache 2.0), kept as published. Claude Code loads it for UI design work |
 
 ## Commands
 
