@@ -1,19 +1,17 @@
 # Hosting
 
-GitHub Pages, deployed by the `deploy` job in `.github/workflows/ci.yml` on every push to
-`main` that passes the gate. **Not live yet:** Pages has to be switched on once by hand (below), and
-nothing has been merged to `main` yet.
+Live at **https://alteonsolutions.github.io/MathBot/**. GitHub Pages, deployed by the `deploy` job
+in `.github/workflows/ci.yml` on every push to `main` that passes the gate.
 
-## Turning it on (once)
+## How it was switched on (once, 2026-12-04)
 
-1. The repo is private, so Pages needs a paid GitHub plan on the `alteonsolutions` account (Team or
-   Pro). On the free plan the Pages settings page says so; the other options below then apply.
+1. The repo was made public, because Pages on a private repo needs a paid GitHub plan and the
+   account is on the free one.
 2. In the repo on github.com: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Merge to `main`. The `deploy` job publishes, and its run page shows the address (normally
-   `https://alteonsolutions.github.io/MathBot/`). Settings → Pages shows it too.
+3. A push to `main`: the `deploy` job publishes, and its run page shows the address.
 
-The site is public even though the repo is private (private Pages needs GitHub Enterprise). That is
-fine here: the build holds no secrets, and the app only works with a key the person types in.
+If a deploy fails with "Ensure GitHub Pages has been enabled", step 2 was undone. The build holds
+no secrets, and the app only works with a key the person types in, so a public repo and site are fine.
 
 ## Installing on Android
 

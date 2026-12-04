@@ -9,6 +9,8 @@ import {
   loadSettings,
   makeSolutionRecord,
   saveSettings,
+  updateHistoryEntry,
+  deleteFromHistory,
   type KeyValueStore,
 } from "../../src/lib/storage";
 import { SOLVED } from "./fixtures";
@@ -28,7 +30,7 @@ function memoryStore(limitBytes = Infinity): KeyValueStore & { data: Map<string,
 
 const entry = (n: number) =>
   makeSolutionRecord(
-    { hint: "", thumbnail: "data:x", model: "claude-opus-5-5", solution: SOLVED },
+    { hint: "", thumbnail: "data:x", model: "claude-opus-5-5", solution: SOLVED, explained: true },
     new Date(2026, 0, n),
   );
 
@@ -36,8 +38,38 @@ describe("settings", () => {
   it("falls back to defaults on missing or corrupt data", () => {
     const store = memoryStore();
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
-    store.data.set("mathbot.settings.v1", "{not json");
+    store.data.set("mathbot.settings.v2", "{not json");
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("defaults to the fastest model", () => {
+    expect(DEFAULT_SETTINGS.model).toBe("claude-haiku-5-5");
+  });
+
+  // Every v1 install had Opus saved as the old default. Moving them to the new default must
+  // keep the API key: losing it would leave the parent unable to solve anything.
+  it("moves v1 settings to the new default model, keeping the key", () => {
+    const store = memoryStore();
+    store.data.set(
+      "mathbot.settings.v1",
+      JSON.stringify({ api_key: "sk-old", model: "claude-opus-5-5", show_why: false }),
+    );
+    expect(loadSettings(store)).toEqual({
+      api_key: "sk-old",
+      model: "claude-haiku-5-5",
+      show_why: false,
+    });
+  });
+
+  it("prefers v2 settings over v1", () => {
+    const store = memoryStore();
+    store.data.set(
+      "mathbot.settings.v1",
+      JSON.stringify({ api_key: "sk-old", model: "claude-opus-5-5", show_why: true }),
+    );
+    const s = { api_key: "sk-new", model: "claude-opus-5-5" as const, show_why: true };
+    saveSettings(store, s);
+    expect(loadSettings(store)).toEqual(s);
   });
 
   it("round-trips", () => {
@@ -68,6 +100,36 @@ describe("history", () => {
     const list = loadHistory(store);
     expect(list.length).toBe(1);
     expect(list[0]?.solution.problems[0]?.method).toBe("");
+  });
+
+  it("treats entries saved before the two passes as explained", () => {
+    const store = memoryStore();
+    addToHistory(store, entry(1));
+    const raw = JSON.parse(store.data.get("mathbot.history.v1")!) as Array<Record<string, unknown>>;
+    delete raw[0]!["explained"];
+    store.data.set("mathbot.history.v1", JSON.stringify(raw));
+    expect(loadHistory(store)[0]?.explained).toBe(true);
+  });
+
+  it("updates an entry in place when its explanations arrive", () => {
+    const store = memoryStore();
+    addToHistory(store, { ...entry(1), explained: false });
+    addToHistory(store, entry(2));
+    const first = loadHistory(store)[1]!;
+    expect(updateHistoryEntry(store, { ...first, explained: true })).toBe(true);
+    const list = loadHistory(store);
+    expect(list.map((e) => e.created_at)).toEqual([entry(2).created_at, entry(1).created_at]);
+    expect(list[1]?.explained).toBe(true);
+  });
+
+  // Explanations that finish after the parent deleted the solution must not bring it back.
+  it("doesn't re-add an entry that was deleted while it was being explained", () => {
+    const store = memoryStore();
+    const e = { ...entry(1), explained: false };
+    addToHistory(store, e);
+    deleteFromHistory(store, e.id);
+    expect(updateHistoryEntry(store, { ...e, explained: true })).toBe(false);
+    expect(loadHistory(store)).toEqual([]);
   });
 
   it("drops one bad entry, not the whole list", () => {

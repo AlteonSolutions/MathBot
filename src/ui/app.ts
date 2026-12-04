@@ -1,5 +1,6 @@
 /*
- * Screen flow: home → preview → working → result, plus settings. Plain DOM, no framework: five
+ * Screen flow: home → preview → working → result, plus settings. The result screen opens on the
+ * answer and fills in the explanations when the second pass finishes. Plain DOM, no framework: five
  * screens and one async call do not need one, and fewer dependencies keep the installed app small
  * and working offline.
  *
@@ -7,9 +8,10 @@
  */
 import { AppError } from "../lib/errors";
 import { escapeHtml } from "../lib/renderMath";
-import { solvePhoto } from "../lib/solve";
+import { explainSolution, solvePhoto } from "../lib/solve";
 import {
   addToHistory,
+  DEFAULT_SETTINGS,
   deleteFromHistory,
   loadHistory,
   loadSettings,
@@ -18,6 +20,7 @@ import {
   keyStatus,
   ModelSchema,
   saveSettings,
+  updateHistoryEntry,
   type HistoryEntry,
   type KeyValueStore,
 } from "../lib/storage";
@@ -38,6 +41,15 @@ export function startApp(store: KeyValueStore): void {
   let shown: HistoryEntry | null = null;
   let abort: AbortController | null = null;
   let timer: number | undefined;
+  /**
+   * Explanation passes in flight, by entry id. They keep running when the parent leaves the
+   * result screen, and save into history when they finish.
+   */
+  const explaining = new Map<string, AbortController>();
+  /** The last explanation failure per entry id, shown with a button to try again. */
+  const explainFailed = new Map<string, string>();
+  /** The full-size photo of the newest solve, so its explanations can see student work. */
+  let lastPhoto: { id: string; base64: string } | null = null;
   const camera = setupCamera({
     onCapture: (prepared) => showPhoto(prepared, "camera"),
     onError: (err) => {
@@ -106,7 +118,65 @@ export function startApp(store: KeyValueStore): void {
     hint.textContent = entry.hint ? `You asked: ${entry.hint}` : "";
     el("result-body").innerHTML = solutionView(entry.solution, loadSettings(store).show_why);
     el("result-saved-warning").hidden = savedOk;
+    renderExplainStatus(entry);
     show("result");
+  }
+
+  /** The line above the solution that says whether its explanations are coming, failed or missing. */
+  function renderExplainStatus(entry: HistoryEntry): void {
+    const box = el("explain-status");
+    box.classList.toggle("running", explaining.has(entry.id));
+    if (entry.explained) {
+      box.hidden = true;
+      box.innerHTML = "";
+    } else if (explaining.has(entry.id)) {
+      box.hidden = false;
+      box.innerHTML = `<span class="mini-spinner" aria-hidden="true"></span><span>Writing the explanations for each step…</span>`;
+    } else {
+      const failed = explainFailed.get(entry.id);
+      box.hidden = false;
+      box.innerHTML = failed
+        ? `<span>The explanations couldn't be written. ${escapeHtml(failed)}</span><button class="btn small" type="button" data-explain>Try again</button>`
+        : `<span>This solution has the working but no explanations yet.</span><button class="btn small" type="button" data-explain>Write the explanations</button>`;
+    }
+  }
+
+  /**
+   * The second pass. Runs in the background: the answer is already on screen and saved. When it
+   * finishes, the saved entry is updated and, if the parent is still looking at it, redrawn
+   * where they are on the page.
+   */
+  async function startExplaining(entry: HistoryEntry): Promise<void> {
+    if (explaining.has(entry.id) || entry.explained) return;
+    const settings = loadSettings(store);
+    const controller = new AbortController();
+    explaining.set(entry.id, controller);
+    explainFailed.delete(entry.id);
+    if (shown?.id === entry.id) renderExplainStatus(entry);
+    try {
+      const solution = await explainSolution({
+        apiKey: settings.api_key,
+        model: settings.model,
+        solution: entry.solution,
+        imageBase64: lastPhoto?.id === entry.id ? lastPhoto.base64 : null,
+        hint: entry.hint,
+        signal: controller.signal,
+      });
+      const done: HistoryEntry = { ...entry, solution, explained: true };
+      updateHistoryEntry(store, done);
+      if (shown?.id === entry.id) {
+        shown = done;
+        const y = window.scrollY;
+        el("result-body").innerHTML = solutionView(solution, settings.show_why);
+        window.scrollTo(0, y);
+      }
+    } catch (err) {
+      const appErr = err instanceof AppError ? err : new AppError("UNKNOWN", err);
+      explainFailed.set(entry.id, appErr.remedy);
+    } finally {
+      explaining.delete(entry.id);
+      if (shown?.id === entry.id) renderExplainStatus(shown);
+    }
   }
 
   function showPreviewError(err: AppError): void {
@@ -155,7 +225,7 @@ export function startApp(store: KeyValueStore): void {
     const hint = el<HTMLInputElement>("hint-input").value.trim();
     abort = new AbortController();
     const started = Date.now();
-    el("working-status").textContent = "Reading the photo and working it out…";
+    el("working-status").textContent = "Reading the photo…";
     el("working-elapsed").textContent = "0 s";
     timer = window.setInterval(() => {
       el("working-elapsed").textContent = `${Math.round((Date.now() - started) / 1000)} s`;
@@ -169,7 +239,7 @@ export function startApp(store: KeyValueStore): void {
         hint,
         signal: abort.signal,
         onWriting: () => {
-          el("working-status").textContent = "Writing out the steps…";
+          el("working-status").textContent = "Writing out the answer…";
         },
       });
       const entry = makeSolutionRecord({
@@ -177,9 +247,13 @@ export function startApp(store: KeyValueStore): void {
         thumbnail: photo.thumbnail,
         model: settings.model,
         solution,
+        // An unreadable photo has nothing to explain.
+        explained: solution.status !== "solved",
       });
+      lastPhoto = { id: entry.id, base64: photo.base64 };
       const savedOk = addToHistory(store, entry);
       renderResult(entry, savedOk);
+      void startExplaining(entry);
     } catch (err) {
       const appErr = err instanceof AppError ? err : new AppError("UNKNOWN", err);
       show("preview");
@@ -197,6 +271,10 @@ export function startApp(store: KeyValueStore): void {
     if (go === "home" || go === "settings") {
       if (abort) return; // finish or cancel the running solve first
       show(go);
+      return;
+    }
+    if (target.closest("[data-explain]") && shown) {
+      void startExplaining(shown);
       return;
     }
     const id = target.closest<HTMLElement>("[data-history]")?.dataset["history"];
@@ -221,7 +299,10 @@ export function startApp(store: KeyValueStore): void {
   });
   el("cancel-btn").addEventListener("click", () => abort?.abort());
   el("delete-btn").addEventListener("click", () => {
-    if (shown) deleteFromHistory(store, shown.id);
+    if (shown) {
+      explaining.get(shown.id)?.abort();
+      deleteFromHistory(store, shown.id);
+    }
     show("home");
   });
 
@@ -239,7 +320,7 @@ export function startApp(store: KeyValueStore): void {
       const apiKey = el<HTMLInputElement>("key-input").value.trim();
       saveSettings(store, {
         api_key: apiKey,
-        model: model.success ? model.data : "claude-opus-5-5",
+        model: model.success ? model.data : DEFAULT_SETTINGS.model,
         show_why: el<HTMLInputElement>("why-toggle").checked,
       });
       el("settings-saved").textContent = "Settings saved.";

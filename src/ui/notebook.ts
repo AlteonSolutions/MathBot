@@ -1,5 +1,6 @@
 /*
- * Builds the notebook-paper view of a solution as an HTML string. Math layout lives in
+ * Builds the notebook-paper view of a solution as an HTML string. The answer comes straight after
+ * the problem, because getting the parent to the answer first is the point of the screen. Math layout lives in
  * lib/renderMath.ts; this file only arranges steps, notes and callouts on the page. Every piece
  * of model text is escaped or rendered through renderMath, which escapes.
  */
@@ -35,9 +36,9 @@ function problemView(p: Problem, showWhy: boolean): string {
     <section class="problem">
       ${label || topic ? `<h2>${label}${topic}</h2>` : ""}
       <div class="statement">${statement.html}</div>
+      <p class="final"><span class="final-label">Answer</span><span class="final-math">${answer.html}</span></p>
       ${callout("method", "How to solve", p.method)}
       <div class="pp">${steps}${check}</div>
-      <p class="final"><span class="final-label">Answer</span><span class="final-math">${answer.html}</span></p>
       ${callout("work", "Your student's work", p.student_work)}
       ${callout("tip", "Tip for explaining it", p.parent_tip)}
     </section>`;

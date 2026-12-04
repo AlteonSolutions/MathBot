@@ -24,23 +24,32 @@ pnpm dev         # http://localhost:5173
 Open Settings in the app and paste an Anthropic API key (create one in the Claude Console at
 platform.claude.com). Each photo costs a few cents to a few tens of cents on that key.
 
-To install it on a phone it has to be served over HTTPS. CI publishes `main` to GitHub Pages once
-Pages is switched on; `docs/hosting.md` has the steps.
+It's live at https://alteonsolutions.github.io/MathBot/. To install it, open that in Chrome on an
+Android phone, then **⋮ → Install app**. CI republishes it on every push to `main` that passes
+the gate (`docs/hosting.md`).
 
 ## How it works
 
 1. The in-app camera (`src/ui/camera.ts`) shows a centred box, like a QR scanner, and sends only
-   what is inside it; the box is resized by dragging a corner. Where the browser won't open the
+   what is inside it; the box is resized by dragging a corner. It picks a back camera that can
+   autofocus (skipping a fixed-focus wide-angle lens), keeps it focusing, and focuses where the
+   parent taps; the rules are in `src/lib/cameraFocus.ts`. Where the browser won't open the
    camera (no HTTPS, permission off), the phone's own camera app is offered instead. A gallery
    photo is sent whole. `src/ui/photo.ts` scales the photo to 2048 px on the long edge as JPEG.
-2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key:
-   Claude Opus 5.5 by default, adaptive thinking at high effort, and the reply constrained to the
-   JSON schema in `src/lib/solution.ts`. If the model declines, the API's server-side fallback
-   re-runs the request on another model.
+2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key,
+   in two passes. The **answer pass** (Claude Haiku 5.5 by default, low effort) returns only the
+   working with short margin notes and the answer, and the result screen opens on it. The
+   **explanation pass** (same model, medium effort) then runs in the background and adds "How to
+   solve", a why per line, the check, student-work feedback and a tip; `mergeExplanation` in
+   `src/lib/solution.ts` matches them to the lines. Both replies are constrained to JSON schemas
+   in `src/lib/solution.ts`, and the prompts are in `src/lib/prompt.ts`. On Opus and Sonnet, the
+   API's server-side fallback re-runs a declined request on another model.
 3. Math in the reply is a small LaTeX subset (`\frac`, `\cancelto`, `\boxed`, `^`, `\sqrt`, …).
    `src/lib/mathMarkup.ts` parses it and `src/lib/renderMath.ts` draws it as handwriting on ruled
    paper. KaTeX was rejected because it draws in typeset fonts.
-4. The solution and a thumbnail go into the last 20 entries of "Recent", in localStorage on the device.
+4. The solution and a thumbnail go into the last 20 entries of "Recent", in localStorage on the
+   device, as soon as the answer arrives; the entry is updated when the explanations do. One
+   whose explanations never arrived is marked as such and offers a button to write them.
 
 There is no server. The service worker caches the app so it opens offline; solving needs a
 connection.

@@ -13,6 +13,20 @@ old one. Entry format:
 
 ---
 
+### 2026-12-04 – Answer first with the fastest model, explain second
+
+**Context.** On a real phone a solve took far longer than snapping a photo into Claude chat. One request did everything (Opus 5.5 at high effort writing the working, a why per line, a method, a check, student feedback and a tip), and nothing showed until all of it was written. The user asked for the fastest model and for the answer first, with the longer explanation generated after.
+**Decision.** Two passes. The answer pass sends the photo with `ANSWER_PROMPT` and returns only the working with short margin notes and the answer (`QuickSolutionSchema`), at low effort. The result screen opens on it, with the answer box straight under the problem, and it is saved to Recent. The explanation pass then runs in the background with `EXPLAIN_PROMPT`, the photo and the finished working, at medium effort, and returns the method, one why per line, the check, student feedback and the tip (`ExplanationSchema`). `mergeExplanation` matches whys to lines only when the counts match exactly, because a why under the wrong line would read as plausible. A saved entry carries `explained`; one without explanations says so and offers a button to write them. The default model is Haiku 5.5, and settings saved before this move to it once (key kept), since every earlier install had Opus saved as the old default.
+**Rejected.** Streaming one big reply and drawing it as it arrives: the answer would still come last, after every explanation above it. Haiku with thinking turned off: faster again, but the working is the only reasoning it would do before committing to an answer. Fast mode: a paid speed-up that isn't offered for Haiku.
+**Consequence.** Accuracy at low effort on Haiku is unmeasured; if real problems come back wrong, raise the model or effort first. Two requests per photo, but the explanation pass reads the working instead of re-solving it. Haiku has no server-side fallback, so a declined photo shows the "couldn't be answered" error. Supersedes: 2026-12-04 "Solve with Claude Opus 5.5, high effort, schema-constrained output and server-side fallback".
+
+### 2026-12-04 – Make the repo public so GitHub Pages is free
+
+**Context.** The account is on GitHub's free plan, which offers Pages only on public repos.
+**Decision.** The user made the repo public. Before that, the history was checked: no secrets (the one key-like string is a fake one in a test), the session log on `worklog` holds only timestamps, and the first commit shows the owner's work email.
+**Rejected.** A paid plan for private Pages: a cost for no benefit, since the build holds no secrets. Cloudflare Pages or Netlify: another account to manage.
+**Consequence.** All code and history are readable by anyone. Never commit anything private, including real worksheet photos (already a rule for fixtures). Supersedes: the private-repo consequence of 2026-12-04 "Host on GitHub Pages, deployed from main by CI".
+
 ### 2026-12-04 – Host on GitHub Pages, deployed from main by CI
 
 **Context.** The viewfinder camera and installing on a phone both need HTTPS. The user asked for GitHub Pages.

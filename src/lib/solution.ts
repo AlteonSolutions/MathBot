@@ -65,7 +65,104 @@ export const SolutionSchema = z
   })
   .strict();
 
+/*
+ * The two passes (see DECISIONS.md, "Answer first, explain second"). The answer pass returns only
+ * what gets the parent to the answer: the working with short margin notes. The explanation pass
+ * then returns everything written for the parent, matched to those steps by position. Both are
+ * merged into the one Solution shape above, which is what history stores and the UI renders.
+ */
+
+export const QuickStepSchema = z
+  .object({
+    math: z.string(),
+    note: z.string(),
+  })
+  .strict();
+
+export const QuickProblemSchema = z
+  .object({
+    label: z.string(),
+    topic: z.string(),
+    statement: z.string(),
+    steps: z.array(QuickStepSchema),
+    answer: z.string(),
+  })
+  .strict();
+
+export const QuickSolutionSchema = z
+  .object({
+    status: z.enum(["solved", "unreadable", "not_math"]),
+    message: z.string(),
+    problems: z.array(QuickProblemSchema),
+  })
+  .strict();
+
+export const ProblemExplanationSchema = z
+  .object({
+    method: z.string(),
+    /** One plain explanation per step of the answer pass, in the same order. */
+    whys: z.array(z.string()),
+    check: CheckSchema.nullable(),
+    student_work: z.string(),
+    parent_tip: z.string(),
+  })
+  .strict();
+
+export const ExplanationSchema = z
+  .object({
+    /** One entry per solved problem, in the same order as the answer pass. */
+    problems: z.array(ProblemExplanationSchema),
+  })
+  .strict();
+
 export type Step = z.infer<typeof StepSchema>;
 export type Check = z.infer<typeof CheckSchema>;
 export type Problem = z.infer<typeof ProblemSchema>;
 export type Solution = z.infer<typeof SolutionSchema>;
+export type QuickSolution = z.infer<typeof QuickSolutionSchema>;
+export type Explanation = z.infer<typeof ExplanationSchema>;
+
+/** The answer pass as a full Solution, with the explanation fields empty until they arrive. */
+export function quickToSolution(quick: QuickSolution): Solution {
+  return {
+    status: quick.status,
+    message: quick.message,
+    problems: quick.problems.map((p) => ({
+      label: p.label,
+      topic: p.topic,
+      method: "",
+      statement: p.statement,
+      steps: p.steps.map((s) => ({ math: s.math, note: s.note, why: "" })),
+      answer: p.answer,
+      check: null,
+      student_work: "",
+      parent_tip: "",
+    })),
+  };
+}
+
+/**
+ * Adds the explanation pass to a solution. The two are matched by position, so a mismatch is the
+ * quiet failure here: a "why" shown under the wrong line reads as plausible and is wrong. So the
+ * whys for a problem are used only when there is exactly one per step; otherwise that problem
+ * keeps its working without whys (the other fields still apply). Problems the explanation doesn't
+ * reach keep what they had.
+ */
+export function mergeExplanation(solution: Solution, explanation: Explanation): Solution {
+  return {
+    ...solution,
+    problems: solution.problems.map((p, i) => {
+      const ex = explanation.problems[i];
+      if (!ex) return p;
+      const whysFit = ex.whys.length === p.steps.length;
+      return {
+        ...p,
+        method: ex.method,
+        steps: whysFit ? p.steps.map((s, j) => ({ ...s, why: ex.whys[j] ?? "" })) : p.steps,
+        check: ex.check,
+        student_work: ex.student_work,
+        parent_tip: ex.parent_tip,
+      };
+    }),
+  };
+}

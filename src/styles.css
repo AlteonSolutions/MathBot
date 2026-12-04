@@ -521,6 +521,29 @@ input[type="password"]:focus-visible {
   border-right-width: 5px;
 }
 
+/* Where a tap asked the camera to focus. Yellow like the box's corners: it belongs to the frame. */
+.cam-focus {
+  position: absolute;
+  z-index: 2;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border: 2px solid var(--pencil);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cam-focus.pulse {
+  animation: focus-in 0.35s ease-out;
+}
+
+@keyframes focus-in {
+  from {
+    transform: scale(1.5);
+    opacity: 0.4;
+  }
+}
+
 .cam-tip {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 20px);
@@ -747,6 +770,26 @@ input[type="password"]:focus-visible {
 .working-status {
   font-size: 18px;
   margin: 0;
+}
+
+/* Whether the explanations are on their way. Quiet: the answer below is what matters. */
+.explain-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.mini-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--grid);
+  border-top-color: var(--graphite);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
 }
 
 .photo-toggle summary {
