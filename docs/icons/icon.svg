@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Editable source for public/icons/*.png. Regenerate with: pnpm icons -->
+  <rect width="512" height="512" fill="#fdfcf5"/>
+  <g stroke="#bcd3ea" stroke-width="6">
+    <line x1="0" y1="128" x2="512" y2="128"/>
+    <line x1="0" y1="256" x2="512" y2="256"/>
+    <line x1="0" y1="384" x2="512" y2="384"/>
+  </g>
+  <line x1="96" y1="0" x2="96" y2="512" stroke="#e3a0a0" stroke-width="6"/>
+  <g font-family="Patrick Hand, cursive" text-anchor="middle" fill="#2b2b2b">
+    <text x="290" y="228" font-size="150">12</text>
+    <line x1="190" y1="262" x2="390" y2="262" stroke="#2b2b2b" stroke-width="12" stroke-linecap="round"/>
+    <text x="290" y="400" font-size="150">25</text>
+  </g>
+  <line x1="200" y1="190" x2="380" y2="150" stroke="#c0392b" stroke-width="14" stroke-linecap="round"/>
+  <text x="400" y="120" font-family="Patrick Hand, cursive" font-size="110" fill="#c0392b" text-anchor="middle">3</text>
+</svg>

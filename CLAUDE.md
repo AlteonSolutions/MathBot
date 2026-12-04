@@ -1,30 +1,24 @@
-<!-- {{PROJECT_NAME}}: the package.json name. {{ONE_LINE_PURPOSE}}: what this is and who uses
-     it, in one sentence — enough for a cold reader to tell if a change belongs in this repo. -->
-# {{PROJECT_NAME}}
+# MathBot
 
-{{ONE_LINE_PURPOSE}}
+An installable web app (PWA) for homeschooling parents: photograph any math problem and get a
+worked, step-by-step solution in a teacher's notebook style, with a plain reason for every step.
 
 ## Facts
 
-<!-- {{NODE_MAJOR}}: one number, e.g. 22. {{RUNTIME_PINS}}: every other place the runtime version
-     is written (CI workflow, Dockerfile, IaC param) — or "none". -->
-- Node {{NODE_MAJOR}} is the only Node major here. It appears in `package.json` `engines`, in CI,
-  and in {{RUNTIME_PINS}}. Those change in one commit or not at all.
-<!-- {{PKG_MANAGER}}: npm | pnpm | yarn, with the version from the packageManager field. -->
-- Package manager: {{PKG_MANAGER}}. Lockfile is committed; CI installs frozen. Do not install with another manager.
-<!-- {{LAYOUT}}: e.g. "apps/api + apps/web + packages/shared (pnpm workspaces)" or "single package, src/". -->
-- Layout: {{LAYOUT}}
-<!-- {{SHARED_MODULE}}: where types and zod schemas that more than one side imports live, plus
-     whether consumers read its source or its build output — say which, it is never obvious. -->
-- Shared types and schemas: {{SHARED_MODULE}}. Import them; never redeclare a shape locally.
-<!-- {{SETUP_CMD}} {{DEV_CMD}} {{GATE_CMD}}: the three commands that must always work. -->
-- `{{SETUP_CMD}}` on a fresh clone · `{{DEV_CMD}}` to work · `{{GATE_CMD}}` before saying anything is done.
+- Node 22 is the only Node major here. It appears in `package.json` `engines`, in CI,
+  and in `.nvmrc`. Those change in one commit or not at all.
+- Package manager: pnpm 10, pinned by `packageManager` in `package.json`. Lockfile is committed; CI installs frozen. Do not install with another manager.
+- Layout: one package. `index.html` + `src/main.ts` (entry), `src/ui/` (DOM screens),
+  `src/lib/` (pure logic), `test/lib/`, `scripts/`, `public/` (static files), `docs/`.
+- Modules: ESM, bundled by Vite (`moduleResolution: Bundler`), so imports take no file extension.
+- Shared types and schemas: `src/lib/solution.ts` (the solution shape) and `src/lib/storage.ts` (settings, history). Import them; never redeclare a shape locally.
+- `pnpm run setup` on a fresh clone · `pnpm dev` to work · `pnpm run gate` before saying anything is done.
 
 ## Working agreement
 
 - Before running anything that changes state (migration, deploy, bulk script, `git` history), say in
   one plain sentence what it will do. Name a concept the first time it comes up; don't assume it.
-- Never report a task complete without running `{{GATE_CMD}}` and stating the result. "Should pass"
+- Never report a task complete without running `pnpm run gate` and stating the result. "Should pass"
   is not a result.
 - A change that departs from a recorded decision gets a new dated entry in `DECISIONS.md` that
   explicitly supersedes the old one. Never silently contradict a recorded decision.
@@ -38,20 +32,16 @@
 - Every non-trivial module opens with a block comment: why it exists and what breaks without it.
   If it exists because something failed once, name the failure.
 - Put the reason for a number next to the number — limits, timeouts, page sizes, retry counts.
-<!-- {{ENTRY_DIR}}: the folder holding HTTP routes / handlers / pages, e.g. src/functions or src/routes. -->
-- `{{ENTRY_DIR}}` holds entry points only, and they stay thin. Logic goes in `lib/` as exported named
+- `src/main.ts` and `src/ui/` hold the entry point and DOM wiring only, and they stay thin. Logic goes in `lib/` as exported named
   functions with no framework import, so tests call them directly without booting a server or a DOM.
-<!-- {{REGISTRATION_STEP}}: the manual wiring a new entry point needs (e.g. "a bare import line in
-     src/index.ts", "a mount in app.ts"). Delete this line if the framework auto-discovers routes. -->
-- A new entry point also needs {{REGISTRATION_STEP}}. Skipping it fails silently — nothing errors,
-  the route just doesn't exist.
 - Never create a second copy of logic. Where a copy is genuinely unavoidable (no build step, another
   runtime), prefix every copied symbol with `_` and name the source file in a comment above the block.
-- When two similar things are deliberately *not* unified, say so in a comment at the site, or someone
+- When two similar things are deliberately _not_ unified, say so in a comment at the site, or someone
   will "fix" it.
-<!-- {{DATA_GUARD}}: the single guarded entry point for data access, e.g. withTenant(), db(), repo/. -->
-- All data access goes through `{{DATA_GUARD}}`. The raw client/pool/handle is not exported and is
-  never called directly, including in tests and scripts.
+- All data access goes through `src/lib/storage.ts`. `window.localStorage` is handed to it once, in
+  `src/main.ts`; nothing else calls localStorage. Tests pass an in-memory store instead.
+- The Claude API is called only from `src/lib/solve.ts`, straight from the browser with the user's own
+  key (see `DECISIONS.md`). The prompt that shapes every solution is `src/lib/prompt.ts`.
 - Validate at every boundary with zod (`safeParse`, `.strict()` objects) and reject on failure.
   Payloads from our own UI are not trusted.
 - Errors carry a code and remediation text. Raw error to the logs, user-safe message to the UI.
@@ -61,11 +51,9 @@
 - Never present a partial result as if it were complete. Return an explicit `truncated`/`partial`
   flag and surface it in the UI.
 - No `TODO`/`FIXME`/`HACK` in committed code. Fix it, or record it as a dated entry in `DECISIONS.md`.
-<!-- {{FILE_CASE}}: kebab-case or camelCase for filenames — pick one, note the exception for
-     component files. {{UI_COPY_CASE}}: Title Case or sentence case for headings and buttons. -->
-- Naming: {{FILE_CASE}} filenames, `PascalCase.tsx` for components, camelCase functions, PascalCase
+- Naming: camelCase filenames, `PascalCase.tsx` for components, camelCase functions, PascalCase
   types, snake_case for DB columns and JSON fields.
-- UI copy uses {{UI_COPY_CASE}} for headings and buttons. Match the existing screens exactly.
+- UI copy uses sentence case for headings and buttons. Match the existing screens exactly.
 
 ## Environment and secrets
 
@@ -74,20 +62,20 @@
 - `.env.example` lists **every** variable the code reads, each with a one-line explanation, whether
   it is required or degrades gracefully, and the command to generate it if it is a secret. Add the
   entry in the same commit as the code that reads the var.
-<!-- {{CONFIG_MODULE}}: the one module that reads process.env, e.g. src/lib/config.ts. -->
-- Env is read only in `{{CONFIG_MODULE}}`, which fails fast with the variable's name on a missing
-  required value. No scattered `process.env` reads.
-- A fresh clone must reach a working dev server with `{{SETUP_CMD}}` and nothing else. Anything that
+- The app reads no environment variables today. User settings (API key, model) live in the browser
+  and are read only through `src/lib/storage.ts`. If an env var is ever added, read it in one config
+  module that fails fast with the variable's name. No scattered `process.env` or `import.meta.env` reads.
+- A fresh clone must reach a working dev server with `pnpm run setup` and nothing else. Anything that
   can't be automated (a running container, an account, a file) is checked for by that script, which
   prints what to do. Missing optional integrations degrade — they never crash the app.
 
 ## Tests and gates
 
-<!-- {{TEST_RUNNER}}: vitest unless there's a reason. {{TEST_TARGET}}: source or compiled output. -->
-- `{{GATE_CMD}}` runs typecheck for **every** package, lint, format check, and {{TEST_RUNNER}}.
+- `pnpm run gate` runs typecheck for **every** package, lint, format check, Vitest, and the production
+  build (the PWA plugin only fails at build time).
   If a package's typecheck isn't in the gate, it isn't checked until deploy — put it in the gate.
-- Tests exercise {{TEST_TARGET}}; the test script builds first when that is compiled output. Running
-  the test file directly after editing source tests the old build.
+- Tests exercise the TypeScript source directly. Vitest compiles on the fly, so there is no build
+  output that can go stale under a test.
 - Test files mirror the source tree under `test/`. Fixtures are sanitized and committed; real
   customer data is not, in any format.
 - The failures worth testing are the quiet ones: a wrong number that still renders, a dropped tab
@@ -96,26 +84,22 @@
 
 ## Git and delivery
 
-<!-- {{TRUNK}}: main | master. {{CLAUDE_TRAILER}}: e.g. Claude Opus 5 <noreply@anthropic.com>. -->
 - Commit subject: imperative, sentence case, no conventional-commit prefix, no ticket id. An
   `Area: ` scope prefix is fine. Body is prose: the problem, the decision, the alternative rejected,
   the consequence. The body is not optional on a non-trivial change.
-- Trailers on **every** commit, not most: `Co-Authored-By: {{CLAUDE_TRAILER}}` and
+- Trailers on **every** commit, not most: `Co-Authored-By:` (the Claude co-author line the session's attribution gives) and
   `Claude-Session: <url>`.
-- Branches are `<kind>/<slug>` off `{{TRUNK}}`; agent sessions use `claude/<slug>`.
+- Branches are `<kind>/<slug>` off `main`; agent sessions use `claude/<slug>`.
 - Never `git reset --hard`, force-push, or `git clean` a tracked tree. Stash, and say that you did.
 
 ## Docs
 
-<!-- {{DOC_TOPICS}}: the docs/ subfolders this project needs, e.g. runbooks/, security/, deploy/. -->
 - `README.md` — quick start, layout, architecture · `SETUP.md` — fresh-clone checklist ·
   `DECISIONS.md` — dated, newest first, supersede-don't-contradict · `STATUS.md` — where things
-  stand, written to be read cold · `docs/{{DOC_TOPICS}}`.
+  stand, written to be read cold · `docs/hosting.md` (how to put it online; not set up yet) · `docs/icons/` (icon source).
 - The editable source of every generated or shipped asset (PDF, deck, image) lives in `docs/`.
   Generated output alone is a file we will lose.
 
 ## Pinned preferences
 
-<!-- Corrections that had to be given twice. Add a dated line each time one is given; never delete
-     one without a superseding DECISIONS.md entry. Delete this example when the first real one lands. -->
-- (YYYY-MM-DD) Example: build time is logged automatically by the session hook — leave it alone.
+- (2026-12-04) No em dashes in UI copy or newly written docs and comments; use en dashes.

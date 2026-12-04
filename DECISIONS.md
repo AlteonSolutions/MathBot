@@ -4,7 +4,7 @@ Newest first. A change to a decision **supersedes** it — add a new entry, neve
 old one. Entry format:
 
 ```
-### YYYY-MM-DD — <the decision in one imperative line>
+### YYYY-MM-DD – <the decision in one imperative line>
 **Context.** What forced the choice.
 **Decision.** What we are doing.
 **Rejected.** What we are not doing, and why.
@@ -13,81 +13,119 @@ old one. Entry format:
 
 ---
 
+### 2026-12-04 – Write math as a LaTeX subset and draw it with our own renderer
+
+**Context.** Solutions must look handwritten, with cross-cancelling drawn the way a teacher draws it (struck value, new value above a numerator or below a denominator). Structured outputs reject recursive JSON schemas, so a nested math tree can't be the output format.
+**Decision.** The model writes each line of working as a string in a small LaTeX subset (listed in `src/lib/prompt.ts`). `src/lib/mathMarkup.ts` parses it without ever throwing, and `src/lib/renderMath.ts` draws it as escaped HTML in Patrick Hand on ruled paper. A test checks that every example in the prompt renders without warnings.
+**Rejected.** KaTeX or MathJax: correct, but they draw in typeset fonts and lose the notebook look. A home-made non-LaTeX format: the model writes LaTeX far more reliably.
+**Consequence.** Unknown commands show as their name plus a console warning. New notation means adding it to the parser and to the prompt's list together. Supersedes: none.
+
+### 2026-12-04 – Solve with Claude Opus 5.5, high effort, schema-constrained output and server-side fallback
+
+**Context.** Any math problem from a photo: fractions, geometry, algebra, word problems. A wrong step that looks right is the failure that matters most.
+**Decision.** `claude-opus-5-5` by default (Sonnet 5.5 selectable in Settings), adaptive thinking at `effort: "high"`, streaming with a 32K output cap, reply constrained to `SolutionSchema` via `output_config.format`, and `fallbacks: "default"` so a safety decline is retried on Anthropic's recommended fallback model. A reply cut off by `max_tokens` is reported as truncated, never shown as a solution.
+**Rejected.** Lower effort or a cheaper default model to save cents per photo: the parent's trust in each step is the product. Free-text replies: the UI couldn't lay them out reliably.
+**Consequence.** A photo takes roughly 30 seconds to two minutes and costs a few cents to a few tens of cents on the user's key. Supersedes: none.
+
+### 2026-12-04 – Call the Claude API from the browser with the user's own key
+
+**Context.** Personal and family use, and no hosting yet. A backend would exist only to hold a key.
+**Decision.** The user pastes their Anthropic API key into Settings. It is stored in that browser's localStorage and sent only to api.anthropic.com, using the SDK's `dangerouslyAllowBrowser` option. No key is ever in source or in the build.
+**Rejected.** A small proxy server holding one shared key: it needs hosting, and anyone who found the URL would spend that key.
+**Consequence.** Every user needs their own Console account and key. If the app is ever offered to people who shouldn't handle API keys, this needs a backend and a new entry. Supersedes: none.
+
+### 2026-12-04 – Build an installable PWA, not a native Android app
+
+**Context.** The user asked for a personal-use Android app "or maybe simpler a PWA".
+**Decision.** One package: Vite, TypeScript, plain DOM (no UI framework), `vite-plugin-pwa` for the manifest and an offline app-shell service worker. Logic in `src/lib/`, DOM wiring in `src/ui/` (layer per folder).
+**Rejected.** A native or React Native app: a store listing or sideloading for a five-screen app. A UI framework: five screens and one async call don't need one.
+**Consequence.** Installing needs HTTPS hosting (none yet; see the deploy entry). A Trusted Web Activity can wrap the same PWA as an APK later. Supersedes: none.
+
+### 2026-12-04 – Don't host it yet
+
+**Context.** The user chose "none for now" for hosting.
+**Decision.** No deploy job. The options are written up in `docs/hosting.md`, whose first line says nothing is set up.
+**Rejected.** Picking GitHub Pages by default: a private repo needs a paid plan for it, and the user hasn't chosen.
+**Consequence.** The app can't be installed on a phone until a host is chosen. Any deploy job added later declares `needs: test`. Supersedes: none.
+
+### 2026-12-04 – pnpm 10, Node 22, ESM with bundler module resolution
+
+**Context.** The template's "decide first" rows.
+**Decision.** One package (no workspaces). pnpm 10.28.0 pinned in `packageManager`. Node 22 in `engines`, `.nvmrc` and CI. ESM with `moduleResolution: "Bundler"`, so imports take no `.js` extension. `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` on.
+**Rejected.** `NodeNext` (the template default): this is browser code that Vite bundles, and NodeNext's mandatory `.js` extensions buy nothing here. Workspaces: there is one package.
+**Consequence.** If a Node-run package is ever added, it needs its own module setting and a new entry. Supersedes: none.
+
+### 2026-12-04 – TypeScript 6, not 7
+
+**Context.** `pnpm add typescript` installed 7.0, and typescript-eslint 8 refuses to run with it ("typescript-eslint does not support TS 7.0").
+**Decision.** Pin `typescript@~6.0`.
+**Rejected.** Running TypeScript 7 for `tsc` and 6 for ESLint side by side: two compilers that can disagree.
+**Consequence.** Move to 7 when typescript-eslint supports it, in one commit with a superseding entry. Supersedes: none.
+
+### 2026-12-04 – Gate: typecheck, ESLint flat + Prettier, Vitest on source, production build
+
+**Context.** The template's quality rows. The first production build failed on a missing `workbox-window` import that typecheck, lint and tests all passed.
+**Decision.** `pnpm run gate` runs `tsc --noEmit`, ESLint (flat config, no type-aware rules, to keep the hook fast), `prettier --check`, Vitest against the TypeScript source, and `vite build`. The pre-commit hook runs the first three; CI runs all five on every push.
+**Rejected.** Leaving the build to a future deploy job: build-only failures would surface after merge.
+**Consequence.** Tests live in `test/` mirroring `src/`, and only test `src/lib/`. The UI is checked by hand in a browser. Supersedes: none.
+
+### 2026-12-04 – Keep settings and history in localStorage, through one module
+
+**Context.** No server, so the device is the only place data can live.
+**Decision.** `src/lib/storage.ts` is the only code that reads or writes localStorage, validates everything it reads with zod, and keeps the newest 20 solutions. A failed history save drops the oldest entries, and if it still fails, the solution is shown anyway with a note.
+**Rejected.** IndexedDB: more code for under 1 MB of data.
+**Consequence.** History is per device and per browser; clearing site data clears it. Supersedes: none.
+
+### 2026-12-04 – Sentence case for UI copy, camelCase filenames, no .mcp.json
+
+**Context.** Template rows that become conventions by accident if left open.
+**Decision.** Headings and buttons in sentence case ("Take a photo", "Solve another"). camelCase `.ts` filenames. No `.mcp.json`: no MCP server is a project dependency.
+**Rejected.** Title Case: reads stiffly on a phone.
+**Consequence.** New screens match the existing copy. Supersedes: none.
+
 ## Open variants
 
 Every row below is something all four audited projects needed and answered differently, or answered
-by accident. Settle the **decide first** rows before writing code; record each as a dated entry
-above. A row left unanswered becomes a convention by default, which is how most of these got their
+by accident. The rows settled at init (2026-12-04) are recorded above and removed from these
+tables. When one of the rows left here comes up, record the answer as a dated entry above and delete
+the row. A row left unanswered becomes a convention by default, which is how most of these got their
 current answers.
-
-### Decide first
-
-| Item | Options seen across the four projects | Recommended default | Why |
-|---|---|---|---|
-| Repo shape | `apps/*` + `packages/*` npm workspaces; `apps/*` + `packages/*` pnpm workspaces; root `src/` + a second app with its own `node_modules`; flat single-directory | `apps/*` + `packages/*` workspaces, one manager, one lockfile | The two-tree layout produced an install-order gotcha documented only inside a CI comment |
-| Package manager | npm; pnpm 10.12.1 (pinned via `packageManager`); none (manifest gitignored) | pnpm, pinned in `packageManager` | The only project that pinned it never had an install ambiguity |
-| Node major | `>=22`; `>=22`; `>=20` in package.json but `22` in CI and `'22'` in IaC; unstated | One number, repeated in `engines`, CI and IaC, changed together | The three-way disagreement caused a deploy that "succeeded" and then indexed zero functions |
-| Module system | ESM `NodeNext` with mandatory `.js` import extensions; ESM; CommonJS for the API + bundler-resolved source for web; ES5 `<script>` globals | ESM `NodeNext` | Majority; the `.js`-extension requirement must then be stated in `CLAUDE.md` — it is invisible and mandatory |
-| Test runner | Vitest 3; Vitest; hand-rolled `node:assert` scripts (2,175 lines); a bespoke diff CLI wired to nothing | Vitest | Two projects chose it deliberately; the hand-rolled suites are good tests with no runner ergonomics |
-| Linter + formatter | ESLint 9 flat + Prettier; none; none; none | ESLint flat + Prettier, config committed, `format:check` in the gate | Three of four listed "any linter at all" under what's missing before day one |
-| Deploy target | Azure App Service via ACR Docker images; Azure Static Web Apps + Functions Flex; GitHub Pages + manual paste into a CMS; unknown / run-from-source `.bat` | Whatever it is, name it in `README.md` and make one workflow the only path to it | Two projects' real deploy mechanism was recoverable only by inference |
 
 ### Repo and code
 
-| Item | Options seen | Recommended default | Why |
-|---|---|---|---|
-| Folder organisation | `core/` infra vs `modules/<feature>/`; layered `routes/ tools/ lib/`; layered `functions/ lib/ pages/ components/`; flat | Layer-per-folder: thin entry points in one folder, logic in `lib/` | Two of three opinionated projects chose it, and both cite testability as the reason |
-| Shared code: source or build | Raw `.ts`, no build step, consumed directly; cross-tree relative imports; built to `dist` for API but aliased to source for web | Build once to `dist`; if you consume source anywhere, say so in `CLAUDE.md` | The split-consumption project flagged it as a thing you'd get wrong fresh |
-| Validation | zod at boundaries (three projects); none | zod, `.strict()`, `safeParse` at every boundary | Effectively already standard; promoted out of this table into `CLAUDE.md` |
-| Data access | `withTenant()` transaction wrapper, raw pool unexported; `safeBusinessId()` at every call site; direct table client; none | One guarded entry point, raw handle unexported | Both projects with the rule had it undocumented, and both listed it as the top fresh-start hazard |
-| Migrations | Numbered hand-written SQL with explicit RLS/grants + tiny runner; none; none; none | Numbered, forward-only, hand-authored, idempotent runner | Only one project has an answer, but "easy to wrongly run `drizzle-kit generate`" is a real trap worth pinning |
-| Error-handling depth | Per-module error classes with HTTP status; typed codes with remediation text; gate objects + degrade-don't-throw; sparse local `try/catch` | Typed error codes + remediation text; secondary side effects never fail the primary action | Two projects converged on codes; the degrade rule was restated across six modules in the third |
-| Logging | pino structured with event names; `console.*`; `console.*`; framework `context.log` | Structured logger with event-name strings | Only one project does it, but it is the only one that can answer "what failed last Tuesday" |
-| Env access | `required()` helper that throws; dotenv + direct reads; direct `process.env` in 36 places; hardcoded in source | One config module, fail fast, name the missing variable | The 36-var project could only enumerate its own config by grep |
-| Secret storage | `.env` + AES-256-GCM at rest for one webhook; Azure App Service config + GH Actions secrets; Function App settings + Key Vault; a live signed URL hardcoded in source | Platform secret store + GH Actions secrets; `.env` local only | The hardcoded-secret project is the cautionary case; never carry that pattern forward |
-| Second code population | ES5 browser globals alongside modern Node tooling | Avoid; if unavoidable, state the constraint and mark duplicated symbols | Duplicated compute logic in three parallel copies meant the same bug was fixed by hand three times |
-| Version strings | Four different schemes inside one repo; package `version` only | One scheme, stated | Nobody could tell which build was live |
-| `noUncheckedIndexedAccess` | On (one project); unset elsewhere | On for new projects | Cheap on day one, expensive to retrofit |
+| Item                         | Options seen                                                                                                                    | Recommended default                                                         | Why                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Shared code: source or build | Raw `.ts`, no build step, consumed directly; cross-tree relative imports; built to `dist` for API but aliased to source for web | Build once to `dist`; if you consume source anywhere, say so in `CLAUDE.md` | The split-consumption project flagged it as a thing you'd get wrong fresh                                     |
+| Migrations                   | Numbered hand-written SQL with explicit RLS/grants + tiny runner; none; none; none                                              | Numbered, forward-only, hand-authored, idempotent runner                    | Only one project has an answer, but "easy to wrongly run `drizzle-kit generate`" is a real trap worth pinning |
+| Logging                      | pino structured with event names; `console.*`; `console.*`; framework `context.log`                                             | Structured logger with event-name strings                                   | Only one project does it, but it is the only one that can answer "what failed last Tuesday"                   |
+| Second code population       | ES5 browser globals alongside modern Node tooling                                                                               | Avoid; if unavoidable, state the constraint and mark duplicated symbols     | Duplicated compute logic in three parallel copies meant the same bug was fixed by hand three times            |
+| Version strings              | Four different schemes inside one repo; package `version` only                                                                  | One scheme, stated                                                          | Nobody could tell which build was live                                                                        |
 
 ### Quality gates
 
-| Item | Options seen | Recommended default | Why |
-|---|---|---|---|
-| Local enforcement | None; none; none; none — all four honour-system | Git `pre-commit` running typecheck + lint + format; tests in the gate script and CI | Three friction logs asked for exactly this; keep the hook fast so nobody learns `--no-verify` |
-| What CI blocks | Nothing (no CI); CI on all branches after the fact; nothing; `test` job that both deploy jobs `need` | `test` job on every push, every deploy job `needs: test` | The `needs: test` shape is the only one that actually stops a bad deploy |
-| Which typechecks are in the gate | Per-package only, no root aggregate; root + a package relying on `next build`; n/a; API in the gate, web only in the deploy job | Every package, in the gate | A web-only type error failing the deploy job instead of the test job was named as a gap |
-| Tests: source or compiled | Source; source; n/a; compiled `dist` | Source, unless the runtime demands otherwise; if compiled, `test` builds first | Editing `.ts` and re-running the test file tested the old build |
-| Test layout | `test/` sibling mirroring `src/` (three); none | `test/` mirroring source | Already near-unanimous |
-| Real deps vs mocks | Real Postgres with an RLS guard refusing privileged roles; Azurite emulator, self-skipping locally; Azurite booted by the test itself; none | Emulator/real dependency, self-skipping when unconfigured | Both projects that mocked nothing caught the bugs that mattered |
-| Test fixtures | Sanitized workbooks committed with gitignore exceptions; none | Sanitized fixtures committed, format blocked globally | Otherwise the suite depends on files that exist on one machine |
-| LLM output evaluation | Manual comparison against client deliverables | Golden-answer harness from day one if the product ships model output | Named as missing; accuracy currently rests on one person's eyes |
+| Item                  | Options seen                                                                                                                                | Recommended default                                                  | Why                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Real deps vs mocks    | Real Postgres with an RLS guard refusing privileged roles; Azurite emulator, self-skipping locally; Azurite booted by the test itself; none | Emulator/real dependency, self-skipping when unconfigured            | Both projects that mocked nothing caught the bugs that mattered |
+| Test fixtures         | Sanitized workbooks committed with gitignore exceptions; none                                                                               | Sanitized fixtures committed, format blocked globally                | Otherwise the suite depends on files that exist on one machine  |
+| LLM output evaluation | Manual comparison against client deliverables                                                                                               | Golden-answer harness from day one if the product ships model output | Named as missing; accuracy currently rests on one person's eyes |
 
 ### Git and delivery
 
-| Item | Options seen | Recommended default | Why |
-|---|---|---|---|
-| Commit subject | `Area: imperative`; `Area: imperative`; imperative sentence case with occasional `Area:`; mixed, ~12% `type:` prefixes | Imperative sentence case, optional `Area:` scope, no conventional-commits | Three of four already do it; the fourth is the one with no convention at all |
-| Commit body | Multi-paragraph why; multi-paragraph why; six-paragraph why; short | Prose body: problem, decision, rejected alternative, consequence | Called "the single strongest convention in the repo and documented nowhere" |
-| Trailers | Both on 100% of commits; both on recent commits; both, inconsistently; none | Both, on every commit | Consistency is the variant worth copying, not the presence |
-| Branch naming | `claude/<slug>`; `claude/<adjective-hash>` + a private data branch; `feature/<slug>`; `<kind>/<slug>` incl. `claude/`, `docs/`, `review/` | `<kind>/<slug>`, `claude/` for agent sessions | Superset of the others; agree the kinds up front |
-| Delivery flow | Long-lived branch, no PRs; direct pushes to main; manual paste; PR merge commits, one commit per PR, no squash | PRs into trunk, squash, one branch per change | The long-lived-branch project needed 15 PRs to merge one branch |
-| PR template / CODEOWNERS | None in any of the four | A short PR template: what changed, why, what you ran | Three listed it under missing-before-day-one |
-| Where production data lives | A private `data-deploy` git branch merged at build; gitignored runtime files; n/a; cloud storage | Never a git branch | Works, but couples a data update to a deploy |
-| Windows launcher | `start.bat` with `git fetch` + `reset --hard`; `start-backend.bat`; two `.bat` launchers; `start.bat` with `reset --hard` | Keep the launcher, drop the hard reset — refuse to start on a dirty tree | Present in three of four, and the reset silently destroys uncommitted work |
+| Item                        | Options seen                                                                                                              | Recommended default                                                      | Why                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Delivery flow               | Long-lived branch, no PRs; direct pushes to main; manual paste; PR merge commits, one commit per PR, no squash            | PRs into trunk, squash, one branch per change                            | The long-lived-branch project needed 15 PRs to merge one branch            |
+| PR template / CODEOWNERS    | None in any of the four                                                                                                   | A short PR template: what changed, why, what you ran                     | Three listed it under missing-before-day-one                               |
+| Where production data lives | A private `data-deploy` git branch merged at build; gitignored runtime files; n/a; cloud storage                          | Never a git branch                                                       | Works, but couples a data update to a deploy                               |
+| Windows launcher            | `start.bat` with `git fetch` + `reset --hard`; `start-backend.bat`; two `.bat` launchers; `start.bat` with `reset --hard` | Keep the launcher, drop the hard reset — refuse to start on a dirty tree | Present in three of four, and the reset silently destroys uncommitted work |
 
 ### Ops and product shape
 
-| Item | Options seen | Recommended default | Why |
-|---|---|---|---|
-| Session/build-time tracking | Automated `SessionStart`/`SessionEnd` hook to an orphan branch; manual `TIMELOG.md` row per session; none; none | The automated hook | Two projects wanted the data; the manual one started months late and its earlier hours are unrecoverable estimates |
-| Claude Code commands/agents | None in any of the four | Ship `/gate`, `/ship`, `/decision`, `/preflight`; no subagents until a repeated review actually exists | Every repeated operation was "a remembered incantation" in all four |
-| `.mcp.json` | Absent in all four; session MCP tools came from the environment | None, and record that as the decision | Absent-by-accident and absent-by-decision look identical six months later |
-| Local emulator | Azurite as a devDependency with a connection-string fallback; Azurite in CI only; Docker Compose Postgres; none | Emulator as a devDependency with a fallback so a clone runs unconfigured | The only project where a fresh clone just worked |
-| IaC | Bicep, authored, never applied, live names differ | If it exists it is authoritative; if it is not, say so in line one of the file | The doc said "not yet applied" while the workflow was already deploying |
-| Docs topic folders | `docs/SPEC.md` as source of truth; 17 root `.md` files; none; `docs/{security,runbooks,pitch}/` | `docs/` with topic folders + a doc index in `CLAUDE.md` | 17 root markdown files needed an index to be usable |
-| Auth model | Session + role CHECK + row-level security; JWT + magic links; none; Entra + a per-page gate object | Project-specific | Genuinely determined by the product |
-| Multi-tenancy | RLS with `SET LOCAL app.tenant_id`; tenant JSON file; none; partition-key-per-tenant | Enforce at the data layer, not the query site, when the database supports it | The RLS project could not leak across tenants even with a bug in a handler |
-| Dev/seed endpoint gate | Three-state `DEV_TOOLS` (`on`/`off`/environment-detected), endpoints 404 when off | Copy the three-state pattern | "Do not let a synthetic record touch a real tenant" needed three enforcement points before it stuck |
-| Side-effect integrations | SMTP + Teams webhooks behind a `*_LIVE` capture-vs-send flag; Resend; ACS email | Capture-vs-send flag, defaulting to capture | Both projects that send mail invented the same flag independently |
-| UI copy casing + tokens | Title Case + `hf-*` tokens; unstated elsewhere | Pick on day one and pin it with a date | It was corrected, then re-corrected, then dated to make it stick |
-| Committing the dependency manifest | Committed (three); `package.json` and lockfile deliberately gitignored | Commit it | The gitignored one was lost during a branch cleanup and rebuilt from memory |
+| Item                     | Options seen                                                                                                    | Recommended default                                                            | Why                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Local emulator           | Azurite as a devDependency with a connection-string fallback; Azurite in CI only; Docker Compose Postgres; none | Emulator as a devDependency with a fallback so a clone runs unconfigured       | The only project where a fresh clone just worked                                                    |
+| IaC                      | Bicep, authored, never applied, live names differ                                                               | If it exists it is authoritative; if it is not, say so in line one of the file | The doc said "not yet applied" while the workflow was already deploying                             |
+| Docs topic folders       | `docs/SPEC.md` as source of truth; 17 root `.md` files; none; `docs/{security,runbooks,pitch}/`                 | `docs/` with topic folders + a doc index in `CLAUDE.md`                        | 17 root markdown files needed an index to be usable                                                 |
+| Auth model               | Session + role CHECK + row-level security; JWT + magic links; none; Entra + a per-page gate object              | Project-specific                                                               | Genuinely determined by the product                                                                 |
+| Multi-tenancy            | RLS with `SET LOCAL app.tenant_id`; tenant JSON file; none; partition-key-per-tenant                            | Enforce at the data layer, not the query site, when the database supports it   | The RLS project could not leak across tenants even with a bug in a handler                          |
+| Dev/seed endpoint gate   | Three-state `DEV_TOOLS` (`on`/`off`/environment-detected), endpoints 404 when off                               | Copy the three-state pattern                                                   | "Do not let a synthetic record touch a real tenant" needed three enforcement points before it stuck |
+| Side-effect integrations | SMTP + Teams webhooks behind a `*_LIVE` capture-vs-send flag; Resend; ACS email                                 | Capture-vs-send flag, defaulting to capture                                    | Both projects that send mail invented the same flag independently                                   |

@@ -1,0 +1,127 @@
+/*
+ * The only code that touches the browser's localStorage. Everything else goes through the typed
+ * functions here, which validate what they read back with zod. Stored data outlives app
+ * versions, so a value saved by an older build must never crash a newer one; it is dropped.
+ *
+ * The backing store is passed in, so tests run against a Map and never touch a browser.
+ */
+import { z } from "zod";
+import { SolutionSchema } from "./solution";
+
+export interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+const KEYS = {
+  settings: "mathbot.settings.v1",
+  history: "mathbot.history.v1",
+} as const;
+
+/**
+ * 20 solved photos is a few weeks of homework. Each entry is a ~20 KB thumbnail plus ~10 KB
+ * of solution JSON, so the whole history stays under 1 MB of the ~5 MB localStorage quota.
+ */
+export const HISTORY_LIMIT = 20;
+
+export const ModelSchema = z.enum(["claude-opus-5-5", "claude-sonnet-5-5"]);
+export type ModelId = z.infer<typeof ModelSchema>;
+
+export const SettingsSchema = z
+  .object({
+    api_key: z.string(),
+    model: ModelSchema,
+    show_why: z.boolean(),
+  })
+  .strict();
+export type Settings = z.infer<typeof SettingsSchema>;
+
+export const DEFAULT_SETTINGS: Settings = {
+  api_key: "",
+  model: "claude-opus-5-5",
+  show_why: true,
+};
+
+export const HistoryEntrySchema = z
+  .object({
+    id: z.string(),
+    created_at: z.string(),
+    hint: z.string(),
+    /** Small JPEG data URL of the photo, for the history list and the result header. */
+    thumbnail: z.string(),
+    model: z.string(),
+    solution: SolutionSchema,
+  })
+  .strict();
+export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
+
+function readJson(store: KeyValueStore, key: string): unknown {
+  try {
+    const raw = store.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
+}
+
+export function loadSettings(store: KeyValueStore): Settings {
+  const parsed = SettingsSchema.safeParse(readJson(store, KEYS.settings));
+  return parsed.success ? parsed.data : { ...DEFAULT_SETTINGS };
+}
+
+export function saveSettings(store: KeyValueStore, settings: Settings): void {
+  store.setItem(KEYS.settings, JSON.stringify(SettingsSchema.parse(settings)));
+}
+
+export function loadHistory(store: KeyValueStore): HistoryEntry[] {
+  const raw = readJson(store, KEYS.history);
+  if (!Array.isArray(raw)) return [];
+  // Entry by entry, so one bad entry costs that entry and not the whole history.
+  return raw.flatMap((item) => {
+    const parsed = HistoryEntrySchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+/**
+ * Adds an entry, newest first. Saving history is a side effect of solving: if storage is full
+ * it drops the oldest entries and retries, and if it still fails it gives up and returns false.
+ * It never throws, because a full disk must not hide a solution the user already paid for.
+ */
+export function addToHistory(store: KeyValueStore, entry: HistoryEntry): boolean {
+  let list = [entry, ...loadHistory(store).filter((e) => e.id !== entry.id)].slice(
+    0,
+    HISTORY_LIMIT,
+  );
+  while (list.length > 0) {
+    try {
+      store.setItem(KEYS.history, JSON.stringify(list));
+      return true;
+    } catch (err) {
+      console.warn("history save failed, dropping oldest entry", err);
+      list = list.slice(0, -1);
+    }
+  }
+  return false;
+}
+
+export function deleteFromHistory(store: KeyValueStore, id: string): void {
+  try {
+    const list = loadHistory(store).filter((e) => e.id !== id);
+    store.setItem(KEYS.history, JSON.stringify(list));
+  } catch (err) {
+    console.warn("history delete failed", err);
+  }
+}
+
+export function makeSolutionRecord(
+  input: Omit<HistoryEntry, "id" | "created_at">,
+  now: Date = new Date(),
+): HistoryEntry {
+  return {
+    ...input,
+    id: `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    created_at: now.toISOString(),
+  };
+}

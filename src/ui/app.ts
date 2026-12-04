@@ -1,0 +1,208 @@
+/*
+ * Screen flow: home → preview → working → result, plus settings. Plain DOM, no framework: five
+ * screens and one async call do not need one, and fewer dependencies keep the installed app small
+ * and working offline.
+ *
+ * This file wires events to lib functions and swaps screens. Decisions about data live in lib/.
+ */
+import { AppError } from "../lib/errors";
+import { escapeHtml } from "../lib/renderMath";
+import { solvePhoto } from "../lib/solve";
+import {
+  addToHistory,
+  deleteFromHistory,
+  loadHistory,
+  loadSettings,
+  makeSolutionRecord,
+  ModelSchema,
+  saveSettings,
+  type HistoryEntry,
+  type KeyValueStore,
+} from "../lib/storage";
+import { solutionView } from "./notebook";
+import { preparePhoto, type PreparedPhoto } from "./photo";
+
+type View = "home" | "preview" | "working" | "result" | "settings";
+
+function el<T extends HTMLElement = HTMLElement>(id: string): T {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`missing #${id} in index.html`);
+  return node as T;
+}
+
+export function startApp(store: KeyValueStore): void {
+  let photo: PreparedPhoto | null = null;
+  let shown: HistoryEntry | null = null;
+  let abort: AbortController | null = null;
+  let timer: number | undefined;
+
+  function show(view: View): void {
+    for (const v of ["home", "preview", "working", "result", "settings"] as const) {
+      el(`view-${v}`).hidden = v !== view;
+    }
+    if (view === "home") renderHome();
+    if (view === "settings") renderSettings();
+    window.scrollTo(0, 0);
+  }
+
+  function renderHome(): void {
+    el("key-missing").hidden = loadSettings(store).api_key.trim() !== "";
+    const history = loadHistory(store);
+    el("history-empty").hidden = history.length > 0;
+    el("history-list").innerHTML = history
+      .map((h) => {
+        const first = h.solution.problems[0];
+        const title = first ? [first.label, first.topic].filter(Boolean).join(" · ") : "Unsolved";
+        const more = h.solution.problems.length > 1 ? ` +${h.solution.problems.length - 1}` : "";
+        const when = new Date(h.created_at).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+        return `<li><button type="button" data-history="${escapeHtml(h.id)}">
+          <img src="${escapeHtml(h.thumbnail)}" alt="" />
+          <span><strong>${escapeHtml(title)}${more}</strong><br /><span class="muted">${escapeHtml(when)}</span></span>
+        </button></li>`;
+      })
+      .join("");
+  }
+
+  function renderSettings(): void {
+    const s = loadSettings(store);
+    el<HTMLInputElement>("key-input").value = s.api_key;
+    el<HTMLSelectElement>("model-select").value = s.model;
+    el<HTMLInputElement>("why-toggle").checked = s.show_why;
+    el("settings-saved").hidden = true;
+  }
+
+  function renderResult(entry: HistoryEntry, savedOk: boolean): void {
+    shown = entry;
+    el<HTMLImageElement>("result-img").src = entry.thumbnail;
+    const hint = el("result-hint");
+    hint.hidden = !entry.hint;
+    hint.textContent = entry.hint ? `You asked: ${entry.hint}` : "";
+    el("result-body").innerHTML = solutionView(entry.solution, loadSettings(store).show_why);
+    el("result-saved-warning").hidden = savedOk;
+    show("result");
+  }
+
+  function showPreviewError(err: AppError): void {
+    const box = el("preview-error");
+    box.textContent = err.remedy;
+    box.hidden = false;
+  }
+
+  async function onFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = ""; // so picking the same file again still fires change
+    if (!file) return;
+    el("preview-error").hidden = true;
+    try {
+      photo = await preparePhoto(file);
+    } catch (err) {
+      photo = null;
+      console.error("photo", err);
+      show("preview");
+      showPreviewError(err instanceof AppError ? err : new AppError("BAD_IMAGE", err));
+      return;
+    }
+    el<HTMLImageElement>("preview-img").src = photo.previewUrl;
+    el<HTMLInputElement>("hint-input").value = "";
+    show("preview");
+  }
+
+  async function solve(): Promise<void> {
+    if (!photo) return;
+    const settings = loadSettings(store);
+    const hint = el<HTMLInputElement>("hint-input").value.trim();
+    abort = new AbortController();
+    const started = Date.now();
+    el("working-status").textContent = "Reading the photo and working it out…";
+    el("working-elapsed").textContent = "0 s";
+    timer = window.setInterval(() => {
+      el("working-elapsed").textContent = `${Math.round((Date.now() - started) / 1000)} s`;
+    }, 1000);
+    show("working");
+    try {
+      const solution = await solvePhoto({
+        apiKey: settings.api_key,
+        model: settings.model,
+        imageBase64: photo.base64,
+        hint,
+        signal: abort.signal,
+        onWriting: () => {
+          el("working-status").textContent = "Writing out the steps…";
+        },
+      });
+      const entry = makeSolutionRecord({
+        hint,
+        thumbnail: photo.thumbnail,
+        model: settings.model,
+        solution,
+      });
+      const savedOk = addToHistory(store, entry);
+      renderResult(entry, savedOk);
+    } catch (err) {
+      const appErr = err instanceof AppError ? err : new AppError("UNKNOWN", err);
+      show("preview");
+      if (appErr.code !== "CANCELLED") showPreviewError(appErr);
+    } finally {
+      window.clearInterval(timer);
+      abort = null;
+    }
+  }
+
+  // Navigation buttons anywhere on the page.
+  document.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement;
+    const go = target.closest<HTMLElement>("[data-go]")?.dataset["go"];
+    if (go === "home" || go === "settings") {
+      if (abort) return; // finish or cancel the running solve first
+      show(go);
+      return;
+    }
+    const id = target.closest<HTMLElement>("[data-history]")?.dataset["history"];
+    if (id) {
+      const entry = loadHistory(store).find((h) => h.id === id);
+      if (entry) renderResult(entry, true);
+    }
+  });
+
+  el<HTMLInputElement>("camera-input").addEventListener("change", (e) => {
+    void onFile(e.currentTarget as HTMLInputElement);
+  });
+  el<HTMLInputElement>("gallery-input").addEventListener("change", (e) => {
+    void onFile(e.currentTarget as HTMLInputElement);
+  });
+  el("solve-btn").addEventListener("click", () => void solve());
+  el("cancel-btn").addEventListener("click", () => abort?.abort());
+  el("delete-btn").addEventListener("click", () => {
+    if (shown) deleteFromHistory(store, shown.id);
+    show("home");
+  });
+
+  el<HTMLInputElement>("key-show").addEventListener("change", (e) => {
+    el<HTMLInputElement>("key-input").type = (e.currentTarget as HTMLInputElement).checked
+      ? "text"
+      : "password";
+  });
+  el("settings-save").addEventListener("click", () => {
+    const model = ModelSchema.safeParse(el<HTMLSelectElement>("model-select").value);
+    try {
+      saveSettings(store, {
+        api_key: el<HTMLInputElement>("key-input").value.trim(),
+        model: model.success ? model.data : "claude-opus-5-5",
+        show_why: el<HTMLInputElement>("why-toggle").checked,
+      });
+      el("settings-saved").textContent = "Saved.";
+    } catch (err) {
+      console.error("settings save", err);
+      el("settings-saved").textContent =
+        "Couldn't save. The phone's storage for this app may be full.";
+    }
+    el("settings-saved").hidden = false;
+  });
+
+  show("home");
+}

@@ -12,7 +12,7 @@ Record: $ARGUMENTS
 3. New entry format, newest first:
 
 ```
-### YYYY-MM-DD — <the decision in one imperative line>
+### YYYY-MM-DD – <the decision in one imperative line>
 **Context.** What forced the choice.
 **Decision.** What we are doing.
 **Rejected.** What we are not doing, and why.

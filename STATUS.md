@@ -1,0 +1,24 @@
+# Status
+
+_Last updated 2026-12-04._
+
+## Works
+
+- Photo from camera or gallery, optional "which problem?" note, solve, worked solution in notebook
+  style with margin notes, cross-cancelling, a check section, feedback on the student's work when
+  the photo shows it, and a tip for explaining it.
+- Several problems in one photo are solved separately, in page order.
+- Unreadable or non-math photos get a message saying what to retake instead of a made-up answer.
+- Recent: the last 20 solutions with thumbnails, on the device.
+- Settings: API key, model (Opus 5.5 or Sonnet 5.5), explanations on or off.
+- Installable PWA build with offline app shell.
+- Gate: 33 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
+  against a stubbed API in a phone-sized browser was run by hand on 2026-12-04.
+
+## Not done
+
+- **Not hosted.** Nothing serves it over HTTPS yet, so it can't be installed on a phone.
+  Options in `docs/hosting.md`.
+- **Not tried against the real API with real worksheet photos.** All checks so far used a stubbed
+  reply. The first real photos will show whether the prompt in `src/lib/prompt.ts` needs tuning.
+- No diagrams in solutions: geometry is worked in formulas and words only.
