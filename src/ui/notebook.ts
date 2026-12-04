@@ -20,7 +20,10 @@ function callout(kind: "method" | "tip" | "work", title: string, text: string): 
 }
 
 function problemView(p: Problem, showWhy: boolean): string {
-  const heading = [p.label, p.topic].filter((s) => s.trim()).join(" · ");
+  // The printed number gets its own ringed mark rather than being joined to the topic with a
+  // separator, so "#3" reads as the problem's name on the page and the topic as what it is about.
+  const label = p.label.trim() ? `<span class="label">${escapeHtml(p.label.trim())}</span>` : "";
+  const topic = p.topic.trim() ? `<span class="topic">${escapeHtml(p.topic.trim())}</span>` : "";
   const statement = renderMath(p.statement);
   const steps = p.steps.map((s) => stepRow(s, showWhy)).join("");
   const check = p.check
@@ -30,11 +33,11 @@ function problemView(p: Problem, showWhy: boolean): string {
   const answer = renderMath(p.answer);
   return `
     <section class="problem">
-      ${heading ? `<h2>${escapeHtml(heading)}</h2>` : ""}
+      ${label || topic ? `<h2>${label}${topic}</h2>` : ""}
       <div class="statement">${statement.html}</div>
       ${callout("method", "How to solve", p.method)}
       <div class="pp">${steps}${check}</div>
-      <p class="final">Answer: <span class="final-math">${answer.html}</span></p>
+      <p class="final"><span class="final-label">Answer</span><span class="final-math">${answer.html}</span></p>
       ${callout("work", "Your student's work", p.student_work)}
       ${callout("tip", "Tip for explaining it", p.parent_tip)}
     </section>`;

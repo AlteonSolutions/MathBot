@@ -9,7 +9,9 @@ _Last updated 2026-12-04._
 - Photo from camera or gallery, optional note ("just #4"), solve, worked solution in notebook
   style with margin notes, a short "How to solve" method summary, cross-cancelling, a check section, feedback on the student's work when
   the photo shows it, and a tip for explaining it.
-- Several problems in one photo are solved separately, in page order.
+- Result screen: each problem headed by its ringed number and topic, ruled lines drawn under every
+  line of working so explanations can't push the writing off the lines, and a boxed answer.
+- Several problems in one photo are solved separately, in page order, with a cut line between them.
 - Unreadable or non-math photos get a message saying what to retake instead of a made-up answer.
 - Recent: the last 20 solutions with thumbnails, on the device.
 - Settings: API key, model (Opus 5.5 or Sonnet 5.5), explanations on or off.
