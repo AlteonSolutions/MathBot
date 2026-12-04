@@ -1,0 +1,7 @@
+dist/
+dev-dist/
+coverage/
+pnpm-lock.yaml
+.claude/sessions.csv
+# Third-party skills are kept byte-for-byte as published, so updates diff cleanly.
+.claude/skills/frontend-design/

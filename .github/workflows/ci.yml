@@ -1,0 +1,76 @@
+# Runs on every branch, not just the trunk: two of the four source projects had no CI at all and
+# their only real regression check ran against nothing automatically.
+#
+# The `test` job is the gate. The `deploy` job publishes to GitHub Pages and declares `needs: test`,
+# so a push to main that fails the gate is never published.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm must be on PATH before setup-node can cache its store. The version comes from
+      # package.json `packageManager`.
+      - uses: pnpm/action-setup@v4
+
+      # 22 must equal package.json engines and .nvmrc.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install
+        run: pnpm install --frozen-lockfile # frozen lockfile
+
+      - name: Typecheck (all packages)
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Format check
+        run: pnpm run format:check
+
+      - name: Test
+        run: pnpm run test
+
+      # The PWA plugin and bundler fail only here (a missing workbox-window import did once),
+      # so the build is part of the gate, not just of a future deploy job.
+      - name: Build
+        run: pnpm run build
+
+      # Only a push to main is published; every other branch stops after the build.
+      - name: Package the site for GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  # Publishes the build the gate just checked, rather than building again, so what is live is
+  # exactly what passed. Needs Settings > Pages > Source set to "GitHub Actions" (see
+  # docs/hosting.md); until then this job fails and the site is simply not updated.
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

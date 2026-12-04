@@ -1,58 +1,73 @@
-# alteon-project-template
+# MathBot
 
-The standard starting point for Alteon Solutions projects. Synthesized from audits of four existing
-Claude Code projects — every rule in here earned its place by having been a real correction, a real
-outage, or a real thing that broke on a fresh clone.
+Photograph a math problem and get a worked, step-by-step solution written like a teacher's
+notebook: each line of working, the teacher's red margin note, cross-cancelling drawn as cancel
+strokes, the answer boxed, and a plain-English "why" under each step for the parent. Above the
+working, a short "How to solve" box gives the general method for that kind of problem, quick to
+review before sitting down to help. Fractions,
+geometry, algebra, word problems: anything Claude can read from the photo.
 
-**This README is replaced during init.** If you are reading it inside a project, init has not run.
+The app around the solutions is styled as graph paper under a phone camera, with pencil yellow
+for the next action. Red appears only as the teacher's pen on the solution pages and on errors.
 
-## Starting a new project
+Built for parents who homeschool, for the moments when the answer key gives the answer but not
+the path to it. It is a PWA (progressive web app): a web page that Android can install to the home
+screen and open like an app.
 
-1. On GitHub: **Use this template → Create a new repository**.
-2. Clone it and open Claude Code in it.
-3. Paste: `Read INIT.md and follow it exactly.`
+## Quick start
 
-`INIT.md` interviews you on the ~12 real decisions, fills all 27 placeholders across every file,
-scaffolds `package.json` / `.env.example` / docs, wires the hooks, records the decisions, verifies
-the result, and deletes itself.
+```bash
+pnpm run setup   # checks Node 22, installs, enables the git hooks
+pnpm dev         # http://localhost:5173
+```
 
-Doing it by hand instead: work through `SETUP.md` top to bottom. Same outcome, more typing, and the
-`NODE_MAJOR`-in-three-places check is on you.
+Open Settings in the app and paste an Anthropic API key (create one in the Claude Console at
+platform.claude.com). Each photo costs a few cents to a few tens of cents on that key.
 
-## What's in here
+To install it on a phone it has to be served over HTTPS. CI publishes `main` to GitHub Pages once
+Pages is switched on; `docs/hosting.md` has the steps.
 
-| Path | What it is |
-|---|---|
-| `CLAUDE.md` | The house rules. The main artifact — everything else enforces some line in it. |
-| `SETUP.md` | Ordered fresh-clone checklist, with which placeholders belong to which step. |
-| `DECISIONS.md` | Entry format, plus the open-variant tables with a recommended default per row. |
-| `INIT.md` | The one-time bootstrap prompt. Deleted at the end of init. |
-| `.claude/settings.json` | Permission allow/deny list and the session-logging hooks. |
-| `.claude/commands/` | `/gate`, `/preflight`, `/ship`, `/decision`. |
-| `.claude/hooks/session-log.sh` | Build-time ledger → `.claude/sessions.csv`. Logs every turn, commits to a `worklog` branch and pushes it to origin, so cloud sessions keep their history. |
-| `.githooks/pre-commit` | Typecheck + lint + format, enforced. Tests stay in `gate` and CI. |
-| `.github/workflows/ci.yml.tpl` | CI. Parked as `.tpl` until its placeholders are filled — see below. |
-| `.gitignore` | Includes the Claude Code entries and blocks customer-data formats by extension. |
+## How it works
 
-## Two things that are easy to get wrong
+1. The in-app camera (`src/ui/camera.ts`) shows a centred box, like a QR scanner, and sends only
+   what is inside it; the box is resized by dragging a corner. Where the browser won't open the
+   camera (no HTTPS, permission off), the phone's own camera app is offered instead. A gallery
+   photo is sent whole. `src/ui/photo.ts` scales the photo to 2048 px on the long edge as JPEG.
+2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key:
+   Claude Opus 5.5 by default, adaptive thinking at high effort, and the reply constrained to the
+   JSON schema in `src/lib/solution.ts`. If the model declines, the API's server-side fallback
+   re-runs the request on another model.
+3. Math in the reply is a small LaTeX subset (`\frac`, `\cancelto`, `\boxed`, `^`, `\sqrt`, …).
+   `src/lib/mathMarkup.ts` parses it and `src/lib/renderMath.ts` draws it as handwriting on ruled
+   paper. KaTeX was rejected because it draws in typeset fonts.
+4. The solution and a thumbnail go into the last 20 entries of "Recent", in localStorage on the device.
 
-**The CI workflow is parked.** In template state, `run: {{GATE_TEST_CMD}}` is not valid YAML — `{`
-opens a flow mapping. Left as `ci.yml`, every push to this template repo and to every repo created
-from it would fail with an invalid-workflow error before you'd written a line of code. It stays
-`.tpl` (which GitHub ignores) until init fills it and renames it.
+There is no server. The service worker caches the app so it opens offline; solving needs a
+connection.
 
-**`npm` is hardcoded in two places the placeholders don't reach**: the permission patterns in
-`.claude/settings.json` and the `allowed-tools` frontmatter in `.claude/commands/*.md`. If a project
-uses pnpm, those patterns silently stop matching — nothing errors, you just get an approval prompt
-for every command until you give up on the allow-list. Init rewrites them; if you're hand-filling,
-do it yourself.
+## Layout
 
-## Changing the template
+| Path                              | What it is                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `index.html`                      | The five screens: home, preview, working, result, settings                                                         |
+| `src/main.ts`                     | Entry point: styles, service worker, start                                                                         |
+| `src/ui/`                         | DOM wiring: screen flow (`app.ts`), notebook layout (`notebook.ts`), photo resize (`photo.ts`)                     |
+| `src/lib/`                        | Pure logic, no DOM: prompt, API call, schema, math parser and renderer, storage                                    |
+| `test/lib/`                       | Vitest tests mirroring `src/lib/`                                                                                  |
+| `public/icons/`                   | App icons, generated from `docs/icons/icon.svg` by `pnpm icons`                                                    |
+| `scripts/`                        | `setup.mjs`, `render-icons.mjs`                                                                                    |
+| `docs/`                           | Hosting (GitHub Pages), icon source                                                                                |
+| `.claude/skills/frontend-design/` | Anthropic's frontend-design skill (v1.1.1, Apache 2.0), kept as published. Claude Code loads it for UI design work |
 
-Fixes belong here, not in the project that found them. When a project adds a line under **Pinned
-preferences** in its `CLAUDE.md` and that correction would apply anywhere, port it back and note the
-originating project in the commit body.
+## Commands
 
-Re-audit periodically: point the audit prompt at projects started *from* this template and diff the
-`CLAUDE.md`, `.claude/`, and friction-log sections. Anything that drifted is either a gap in the
-template or a rule nobody actually follows — both are worth knowing.
+| Command          | Does                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm run setup` | Fresh-clone setup                                                                        |
+| `pnpm dev`       | Dev server, also reachable from a phone on the same Wi-Fi                                |
+| `pnpm run gate`  | Typecheck, lint, format check, tests, production build. Run before calling anything done |
+| `pnpm run build` | Production build into `dist/`                                                            |
+| `pnpm preview`   | Serve `dist/`                                                                            |
+| `pnpm icons`     | Regenerate the PNG icons from the SVG                                                    |
+
+Decisions and their reasons are in `DECISIONS.md`; where things stand is in `STATUS.md`.
