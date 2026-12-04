@@ -24,8 +24,8 @@ pnpm dev         # http://localhost:5173
 Open Settings in the app and paste an Anthropic API key (create one in the Claude Console at
 platform.claude.com). Each photo costs a few cents to a few tens of cents on that key.
 
-To install it on a phone it has to be served over HTTPS. It isn't hosted yet; `docs/hosting.md`
-has the options.
+To install it on a phone it has to be served over HTTPS. CI publishes `main` to GitHub Pages once
+Pages is switched on; `docs/hosting.md` has the steps.
 
 ## How it works
 
@@ -56,7 +56,7 @@ connection.
 | `test/lib/`                       | Vitest tests mirroring `src/lib/`                                                                                  |
 | `public/icons/`                   | App icons, generated from `docs/icons/icon.svg` by `pnpm icons`                                                    |
 | `scripts/`                        | `setup.mjs`, `render-icons.mjs`                                                                                    |
-| `docs/`                           | Hosting options, icon source                                                                                       |
+| `docs/`                           | Hosting (GitHub Pages), icon source                                                                                |
 | `.claude/skills/frontend-design/` | Anthropic's frontend-design skill (v1.1.1, Apache 2.0), kept as published. Claude Code loads it for UI design work |
 
 ## Commands

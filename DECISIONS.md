@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-04 – Host on GitHub Pages, deployed from main by CI
+
+**Context.** The viewfinder camera and installing on a phone both need HTTPS. The user asked for GitHub Pages.
+**Decision.** The CI `test` job packages `dist/` on a push to `main`, and a `deploy` job with `needs: test` publishes that same build with `actions/deploy-pages`. Pages is switched on by hand once (Source: GitHub Actions). `docs/hosting.md` has the steps.
+**Rejected.** Building again in the deploy job: what goes live could differ from what passed. Deploying from the `claude/` branch: Pages' environment allows only the default branch, and work branches should not be live.
+**Consequence.** The repo is private, so Pages needs a paid GitHub plan; on the free plan the deploy job fails and Cloudflare Pages or Netlify are the fallback. The site is public, which is safe because the build holds no secrets. Supersedes: 2026-12-04 "Don't host it yet".
+
 ### 2026-12-04 – Frame the problem in an in-app viewfinder instead of the phone's camera app
 
 **Context.** With the phone's camera app the parent photographed the whole page and then had to type which problem they meant. The user asked for a box in the middle of the camera view that selects one problem, like a QR scanner.

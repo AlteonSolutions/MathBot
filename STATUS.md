@@ -14,13 +14,14 @@ _Last updated 2026-12-04._
 - Recent: the last 20 solutions with thumbnails, on the device.
 - Settings: API key, model (Opus 5.5 or Sonnet 5.5), explanations on or off.
 - Installable PWA build with offline app shell.
-- Gate: 33 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
+- Gate: 48 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
   against a stubbed API in a phone-sized browser was run by hand on 2026-12-04.
 
 ## Not done
 
-- **Not hosted.** Nothing serves it over HTTPS yet, so it can't be installed on a phone.
-  Options in `docs/hosting.md`.
+- **Not live yet.** CI deploys `main` to GitHub Pages, but Pages still has to be switched on in
+  the repo settings and the work merged to `main` (steps in `docs/hosting.md`). Until then it
+  can't be installed on a phone, and the viewfinder only works on localhost.
 - **Not tried against the real API with real worksheet photos.** All checks so far used a stubbed
   reply. The first real photos will show whether the prompt in `src/lib/prompt.ts` needs tuning.
 - No diagrams in solutions: geometry is worked in formulas and words only.

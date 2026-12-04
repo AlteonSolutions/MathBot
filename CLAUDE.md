@@ -96,7 +96,7 @@ worked, step-by-step solution in a teacher's notebook style, with a plain reason
 
 - `README.md` — quick start, layout, architecture · `SETUP.md` — fresh-clone checklist ·
   `DECISIONS.md` — dated, newest first, supersede-don't-contradict · `STATUS.md` — where things
-  stand, written to be read cold · `docs/hosting.md` (how to put it online; not set up yet) · `docs/icons/` (icon source).
+  stand, written to be read cold · `docs/hosting.md` (GitHub Pages deploy and how to switch it on) · `docs/icons/` (icon source).
 - The editable source of every generated or shipped asset (PDF, deck, image) lives in `docs/`.
   Generated output alone is a file we will lose.
 
