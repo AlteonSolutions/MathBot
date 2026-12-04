@@ -1,9 +1,11 @@
 /*
- * Turns a picked or captured file into the JPEG we upload and the thumbnail we keep. This is the
- * one place that needs a real canvas; the size rules themselves are in lib/imageSize.ts.
+ * Turns a picked file, or the framed part of a camera frame, into the JPEG we upload and the
+ * thumbnail we keep. This is the one place that needs a real canvas; the size rules themselves
+ * are in lib/imageSize.ts.
  */
 import { AppError } from "../lib/errors";
 import { fitWithin, THUMB_LONG_EDGE, UPLOAD_LONG_EDGE } from "../lib/imageSize";
+import type { Rect } from "../lib/viewfinder";
 
 export interface PreparedPhoto {
   /** Base64 JPEG for the API, without the data: prefix. */
@@ -21,8 +23,9 @@ export interface PreparedPhoto {
 const UPLOAD_QUALITY = 0.85;
 const THUMB_QUALITY = 0.7;
 
-function draw(bitmap: ImageBitmap, max: number, quality: number): string {
-  const { w, h } = fitWithin(bitmap.width, bitmap.height, max);
+function draw(source: CanvasImageSource, crop: Rect, max: number, quality: number): string {
+  const { w, h } = fitWithin(crop.w, crop.h, max);
+  if (w === 0 || h === 0) throw new AppError("BAD_IMAGE", "empty crop");
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -31,8 +34,16 @@ function draw(bitmap: ImageBitmap, max: number, quality: number): string {
   // White under the image: a transparent PNG screenshot would otherwise encode as black.
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(bitmap, 0, 0, w, h);
+  ctx.drawImage(source, crop.x, crop.y, crop.w, crop.h, 0, 0, w, h);
   return canvas.toDataURL("image/jpeg", quality);
+}
+
+/** Encodes the `crop` rectangle of `source` (a bitmap, or a live <video> frame). */
+export function prepareCrop(source: CanvasImageSource, crop: Rect): PreparedPhoto {
+  const previewUrl = draw(source, crop, UPLOAD_LONG_EDGE, UPLOAD_QUALITY);
+  const thumbnail = draw(source, crop, THUMB_LONG_EDGE, THUMB_QUALITY);
+  const base64 = previewUrl.slice(previewUrl.indexOf(",") + 1);
+  return { base64, previewUrl, thumbnail };
 }
 
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
@@ -44,10 +55,7 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
     throw new AppError("BAD_IMAGE", err);
   }
   try {
-    const previewUrl = draw(bitmap, UPLOAD_LONG_EDGE, UPLOAD_QUALITY);
-    const thumbnail = draw(bitmap, THUMB_LONG_EDGE, THUMB_QUALITY);
-    const base64 = previewUrl.slice(previewUrl.indexOf(",") + 1);
-    return { base64, previewUrl, thumbnail };
+    return prepareCrop(bitmap, { x: 0, y: 0, w: bitmap.width, h: bitmap.height });
   } finally {
     bitmap.close();
   }

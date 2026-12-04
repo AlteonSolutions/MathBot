@@ -29,8 +29,10 @@ has the options.
 
 ## How it works
 
-1. The phone's camera (or gallery) gives a photo. `src/ui/photo.ts` scales it to 2048 px on the long
-   edge and re-encodes it as JPEG.
+1. The in-app camera (`src/ui/camera.ts`) shows a centred box, like a QR scanner, and sends only
+   what is inside it; the box is resized by dragging a corner. Where the browser won't open the
+   camera (no HTTPS, permission off), the phone's own camera app is offered instead. A gallery
+   photo is sent whole. `src/ui/photo.ts` scales the photo to 2048 px on the long edge as JPEG.
 2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key:
    Claude Opus 5.5 by default, adaptive thinking at high effort, and the reply constrained to the
    JSON schema in `src/lib/solution.ts`. If the model declines, the API's server-side fallback

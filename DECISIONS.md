@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-04 – Frame the problem in an in-app viewfinder instead of the phone's camera app
+
+**Context.** With the phone's camera app the parent photographed the whole page and then had to type which problem they meant. The user asked for a box in the middle of the camera view that selects one problem, like a QR scanner.
+**Decision.** "Snap a problem" opens the camera inside the app (`getUserMedia`, back camera, up to 4K). A centred box, resized symmetrically by dragging a corner, dims everything outside it, and only the framed rectangle is sent. The screen-to-video mapping for the cropped `object-fit: cover` view is a tested pure function in `src/lib/viewfinder.ts`. Where the browser refuses the camera (plain HTTP, permission off, no camera), the screen says why and offers the phone's camera app.
+**Rejected.** Cropping after the shot on a still photo: an extra step on every photo. Free-form box placement: a centred box needs one gesture and matches the scanners people already know.
+**Consequence.** Over plain HTTP (for example `pnpm dev` opened from a phone over Wi-Fi) only the fallback works; HTTPS hosting brings the viewfinder. Gallery photos are still sent whole. Supersedes: none.
+
 ### 2026-12-04 – Dress the app as graph paper under a camera; keep red for the teacher's pen
 
 **Context.** A design pass on the home and settings screens. The first build used a cream background, a red header bar, emoji buttons and a list of identical white cards, a look that could belong to any app.

@@ -4,7 +4,9 @@ _Last updated 2026-12-04._
 
 ## Works
 
-- Photo from camera or gallery, optional "which problem?" note, solve, worked solution in notebook
+- In-app camera with a resizable viewfinder box that sends only the framed problem, falling back to
+  the phone's camera app where the browser won't open the camera. Gallery photos are sent whole.
+- Photo from camera or gallery, optional note ("just #4"), solve, worked solution in notebook
   style with margin notes, a short "How to solve" method summary, cross-cancelling, a check section, feedback on the student's work when
   the photo shows it, and a tip for explaining it.
 - Several problems in one photo are solved separately, in page order.

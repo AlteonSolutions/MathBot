@@ -25,22 +25,17 @@
           <button class="btn" data-go="settings" type="button">Add API key</button>
         </div>
 
-        <label class="snap">
+        <button id="snap-btn" class="snap" type="button">
           <span class="corner tl" aria-hidden="true"></span>
           <span class="corner tr" aria-hidden="true"></span>
           <span class="corner bl" aria-hidden="true"></span>
           <span class="corner br" aria-hidden="true"></span>
           <span class="shutter" aria-hidden="true"></span>
           <span class="snap-title">Snap a problem</span>
-          <span class="snap-hint">One problem or a whole page. Lay it flat, in good light.</span>
-          <input
-            id="camera-input"
-            class="visually-hidden"
-            type="file"
-            accept="image/*"
-            capture="environment"
-          />
-        </label>
+          <span class="snap-hint"
+            >Frame just the problem you want. Lay the page flat, in good light.</span
+          >
+        </button>
         <label class="text-link">
           Use a photo you already took
           <input id="gallery-input" class="visually-hidden" type="file" accept="image/*" />
@@ -51,19 +46,49 @@
         <ul id="history-list" class="history"></ul>
       </section>
 
+      <section id="view-camera" class="camera" hidden>
+        <video id="camera-video" playsinline muted></video>
+        <div id="camera-frame" class="cam-frame">
+          <span class="cam-corner tl" data-corner="tl"></span>
+          <span class="cam-corner tr" data-corner="tr"></span>
+          <span class="cam-corner bl" data-corner="bl"></span>
+          <span class="cam-corner br" data-corner="br"></span>
+        </div>
+        <p class="cam-tip">Fit one problem inside the box. Drag a corner to resize it.</p>
+        <div id="camera-problem" class="cam-problem" hidden>
+          <p id="camera-problem-text"></p>
+          <label class="btn primary">
+            Use the phone's camera app
+            <input
+              id="camera-input"
+              class="visually-hidden"
+              type="file"
+              accept="image/*"
+              capture="environment"
+            />
+          </label>
+        </div>
+        <div class="cam-bar">
+          <button id="camera-cancel" class="cam-cancel" type="button">Cancel</button>
+          <button
+            id="camera-shutter"
+            class="cam-shutter"
+            type="button"
+            aria-label="Take photo"
+          ></button>
+          <span class="cam-bar-spacer"></span>
+        </div>
+      </section>
+
       <section id="view-preview" class="view" hidden>
         <img id="preview-img" class="preview" alt="The photo you picked" />
         <label class="field">
-          Which problem? (optional)
-          <input
-            id="hint-input"
-            type="text"
-            placeholder="For example: just #4, or the word problem"
-          />
+          Note for MathBot (optional)
+          <input id="hint-input" type="text" placeholder="For example: just #4, or only part b" />
         </label>
         <div id="preview-error" class="callout error" hidden></div>
         <button id="solve-btn" class="btn primary big" type="button">Solve it</button>
-        <button class="btn" data-go="home" type="button">Pick a different photo</button>
+        <button id="preview-back" class="btn" type="button">Pick a different photo</button>
       </section>
 
       <section id="view-working" class="view center" hidden>

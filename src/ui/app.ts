@@ -22,9 +22,10 @@ import {
   type KeyValueStore,
 } from "../lib/storage";
 import { solutionView } from "./notebook";
+import { setupCamera } from "./camera";
 import { preparePhoto, type PreparedPhoto } from "./photo";
 
-type View = "home" | "preview" | "working" | "result" | "settings";
+type View = "home" | "camera" | "preview" | "working" | "result" | "settings";
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -37,9 +38,18 @@ export function startApp(store: KeyValueStore): void {
   let shown: HistoryEntry | null = null;
   let abort: AbortController | null = null;
   let timer: number | undefined;
+  const camera = setupCamera({
+    onCapture: (prepared) => showPhoto(prepared, "camera"),
+    onError: (err) => {
+      show("preview");
+      showPreviewError(err);
+    },
+  });
 
   function show(view: View): void {
-    for (const v of ["home", "preview", "working", "result", "settings"] as const) {
+    // Leaving the camera screen always releases the camera, so its light doesn't stay on.
+    if (view !== "camera") camera.stop();
+    for (const v of ["home", "camera", "preview", "working", "result", "settings"] as const) {
       el(`view-${v}`).hidden = v !== view;
     }
     if (view === "home") renderHome();
@@ -111,17 +121,32 @@ export function startApp(store: KeyValueStore): void {
     if (!file) return;
     el("preview-error").hidden = true;
     try {
-      photo = await preparePhoto(file);
+      showPhoto(await preparePhoto(file), "file");
     } catch (err) {
       photo = null;
       console.error("photo", err);
       show("preview");
       showPreviewError(err instanceof AppError ? err : new AppError("BAD_IMAGE", err));
-      return;
     }
-    el<HTMLImageElement>("preview-img").src = photo.previewUrl;
+  }
+
+  /** Where the photo on the preview screen came from, so "back" goes to the right place. */
+  let photoSource: "camera" | "file" = "file";
+
+  function showPhoto(prepared: PreparedPhoto, source: "camera" | "file"): void {
+    photo = prepared;
+    photoSource = source;
+    el<HTMLImageElement>("preview-img").src = prepared.previewUrl;
     el<HTMLInputElement>("hint-input").value = "";
+    el("preview-error").hidden = true;
+    el("preview-back").textContent =
+      source === "camera" ? "Retake photo" : "Pick a different photo";
     show("preview");
+  }
+
+  function openCamera(): void {
+    show("camera");
+    void camera.start();
   }
 
   async function solve(): Promise<void> {
@@ -188,6 +213,12 @@ export function startApp(store: KeyValueStore): void {
     void onFile(e.currentTarget as HTMLInputElement);
   });
   el("solve-btn").addEventListener("click", () => void solve());
+  el("snap-btn").addEventListener("click", openCamera);
+  el("camera-cancel").addEventListener("click", () => show("home"));
+  el("preview-back").addEventListener("click", () => {
+    if (photoSource === "camera") openCamera();
+    else show("home");
+  });
   el("cancel-btn").addEventListener("click", () => abort?.abort());
   el("delete-btn").addEventListener("click", () => {
     if (shown) deleteFromHistory(store, shown.id);

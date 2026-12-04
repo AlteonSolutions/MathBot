@@ -265,6 +265,10 @@ input[type="password"]:focus-visible {
 /* The one bold thing: a sheet of graph paper seen through a camera viewfinder. */
 .snap {
   position: relative;
+  width: 100%;
+  border: 0;
+  font: inherit;
+  color: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -420,6 +424,171 @@ input[type="password"]:focus-visible {
   color: var(--muted);
   font-size: var(--t-small);
   flex: none;
+}
+
+/* ---------- In-app camera ---------- */
+
+.camera {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  touch-action: none;
+}
+
+.camera video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The box stays centred; its size is set from JS. The huge shadow dims everything outside it,
+   so what will be sent is the only bright part of the screen. */
+.cam-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 6px;
+  box-shadow: 0 0 0 200vmax rgba(34, 48, 61, 0.62);
+}
+
+/* Each corner is a 44 px touch target; the visible bracket is drawn in its outer corner. */
+.cam-corner {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+}
+
+.cam-corner::before {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 0 solid var(--pencil);
+}
+
+.cam-corner.tl {
+  top: -8px;
+  left: -8px;
+}
+
+.cam-corner.tr {
+  top: -8px;
+  right: -8px;
+}
+
+.cam-corner.bl {
+  bottom: -8px;
+  left: -8px;
+}
+
+.cam-corner.br {
+  bottom: -8px;
+  right: -8px;
+}
+
+.cam-corner.tl::before {
+  top: 4px;
+  left: 4px;
+  border-top-width: 5px;
+  border-left-width: 5px;
+}
+
+.cam-corner.tr::before {
+  top: 4px;
+  right: 4px;
+  border-top-width: 5px;
+  border-right-width: 5px;
+}
+
+.cam-corner.bl::before {
+  bottom: 4px;
+  left: 4px;
+  border-bottom-width: 5px;
+  border-left-width: 5px;
+}
+
+.cam-corner.br::before {
+  bottom: 4px;
+  right: 4px;
+  border-bottom-width: 5px;
+  border-right-width: 5px;
+}
+
+.cam-tip {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 20px);
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  text-align: center;
+  font-size: var(--t-body);
+}
+
+.cam-problem {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  right: 20px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--graph);
+  color: var(--graphite);
+}
+
+.cam-problem p {
+  margin: 0;
+}
+
+.cam-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 16px 20px calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.cam-cancel {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 4px;
+  font: inherit;
+  color: #fff;
+  background: none;
+  border: 0;
+}
+
+/* Same shutter as the home screen's viewfinder, so the two read as one action. */
+.cam-shutter {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--pencil);
+  border: 6px solid #fff;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+
+.cam-shutter:active {
+  transform: scale(0.92);
+}
+
+.cam-shutter:focus-visible,
+.cam-cancel:focus-visible {
+  outline-color: #fff;
 }
 
 /* ---------- Settings ---------- */
