@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderMath } from "../../src/lib/renderMath";
-import { SYSTEM_PROMPT } from "../../src/lib/prompt";
+import { ANSWER_PROMPT, EXPLAIN_PROMPT } from "../../src/lib/prompt";
 
 describe("renderMath", () => {
   it("writes a cancelled numerator's new value above it", () => {
@@ -26,9 +26,12 @@ describe("renderMath", () => {
 
   // The prompt teaches by example. If an example uses markup the renderer can't draw, the
   // model will copy it and every solution will show raw command names.
-  it("can draw every example in the system prompt without warnings", () => {
-    const examples = [...SYSTEM_PROMPT.matchAll(/math "([^"]+)"/g)].map((m) => m[1]!);
-    expect(examples.length).toBeGreaterThanOrEqual(6);
+  it.each([
+    ["answer", ANSWER_PROMPT, 5],
+    ["explanation", EXPLAIN_PROMPT, 6],
+  ])("can draw every example in the %s prompt without warnings", (_name, prompt, count) => {
+    const examples = [...prompt.matchAll(/math "([^"]+)"/g)].map((m) => m[1]!);
+    expect(examples.length).toBeGreaterThanOrEqual(count);
     for (const ex of examples) {
       expect(renderMath(ex).warnings, ex).toEqual([]);
     }

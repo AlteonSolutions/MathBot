@@ -95,7 +95,7 @@
         <div class="spinner" aria-hidden="true"></div>
         <p id="working-status" class="working-status">Reading the photo…</p>
         <p id="working-elapsed" class="muted">0 s</p>
-        <p class="muted">Careful working takes 30 seconds to a couple of minutes.</p>
+        <p class="muted">The answer comes first. The explanations follow on the next screen.</p>
         <button id="cancel-btn" class="btn" type="button">Cancel</button>
       </section>
 
@@ -105,6 +105,7 @@
           <img id="result-img" class="preview" alt="The photo that was solved" />
         </details>
         <p id="result-hint" class="muted" hidden></p>
+        <div id="explain-status" class="explain-status" role="status" hidden></div>
         <div id="result-body"></div>
         <p id="result-saved-warning" class="muted" hidden>
           This solution couldn't be saved to Recent because the phone's storage for this app is
@@ -142,17 +143,26 @@
         <fieldset class="setting">
           <legend><h2>Which Claude solves the problems</h2></legend>
           <label class="choice">
-            <input type="radio" name="model" value="claude-opus-5-5" />
+            <input type="radio" name="model" value="claude-haiku-5-5" />
             <span>
-              <strong>Claude Opus 5.5</strong>
-              <span class="muted">Most careful. Best for multi-step and word problems.</span>
+              <strong>Claude Haiku 5.5</strong>
+              <span class="muted">Fastest, and the cheapest.</span>
             </span>
           </label>
           <label class="choice">
             <input type="radio" name="model" value="claude-sonnet-5-5" />
             <span>
               <strong>Claude Sonnet 5.5</strong>
-              <span class="muted">Faster and about half the cost. Fine for routine practice.</span>
+              <span class="muted">In between: more careful than Haiku, still quick.</span>
+            </span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="model" value="claude-opus-5-5" />
+            <span>
+              <strong>Claude Opus 5.5</strong>
+              <span class="muted"
+                >Most careful, and the slowest. Try it if an answer looks wrong.</span
+              >
             </span>
           </label>
         </fieldset>

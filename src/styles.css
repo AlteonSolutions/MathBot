@@ -749,6 +749,26 @@ input[type="password"]:focus-visible {
   margin: 0;
 }
 
+/* Whether the explanations are on their way. Quiet: the answer below is what matters. */
+.explain-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.mini-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--grid);
+  border-top-color: var(--graphite);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
 .photo-toggle summary {
   cursor: pointer;
   color: var(--muted);

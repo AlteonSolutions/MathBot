@@ -15,7 +15,13 @@ export interface KeyValueStore {
 }
 
 const KEYS = {
-  settings: "mathbot.settings.v1",
+  /**
+   * v2 since 2026-12-04, when the default model became the fastest one. A v1 value is read once,
+   * keeping its key and explanations switch but not its model: every v1 install had Opus saved
+   * as the old default, and the user asked for the fastest model.
+   */
+  settings: "mathbot.settings.v2",
+  settingsV1: "mathbot.settings.v1",
   history: "mathbot.history.v1",
 } as const;
 
@@ -25,7 +31,7 @@ const KEYS = {
  */
 export const HISTORY_LIMIT = 20;
 
-export const ModelSchema = z.enum(["claude-opus-5-5", "claude-sonnet-5-5"]);
+export const ModelSchema = z.enum(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]);
 export type ModelId = z.infer<typeof ModelSchema>;
 
 export const SettingsSchema = z
@@ -39,7 +45,8 @@ export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   api_key: "",
-  model: "claude-opus-5-5",
+  // The fastest model: the parent is waiting at the table (DECISIONS.md, "Answer first").
+  model: "claude-haiku-5-5",
   show_why: true,
 };
 
@@ -81,6 +88,11 @@ export const HistoryEntrySchema = z
     thumbnail: z.string(),
     model: z.string(),
     solution: SolutionSchema,
+    /**
+     * False until the explanation pass has been merged into `solution`. A solution without its
+     * explanations is shown as such, with a button to write them, never as if complete.
+     */
+    explained: z.boolean(),
   })
   .strict();
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
@@ -94,9 +106,16 @@ function readJson(store: KeyValueStore, key: string): unknown {
   }
 }
 
+const SettingsV1Schema = z.object({ api_key: z.string(), show_why: z.boolean() });
+
 export function loadSettings(store: KeyValueStore): Settings {
   const parsed = SettingsSchema.safeParse(readJson(store, KEYS.settings));
-  return parsed.success ? parsed.data : { ...DEFAULT_SETTINGS };
+  if (parsed.success) return parsed.data;
+  const v1 = SettingsV1Schema.safeParse(readJson(store, KEYS.settingsV1));
+  if (v1.success) {
+    return { ...DEFAULT_SETTINGS, api_key: v1.data.api_key, show_why: v1.data.show_why };
+  }
+  return { ...DEFAULT_SETTINGS };
 }
 
 export function saveSettings(store: KeyValueStore, settings: Settings): void {
@@ -107,12 +126,14 @@ export function saveSettings(store: KeyValueStore, settings: Settings): void {
  * Brings an entry saved by an older build up to the current shape before validation, so a new
  * field doesn't make every saved solution fail the schema and vanish from Recent.
  * 2026-12-04: `method` added to each problem; older entries get an empty one (no callout shown).
+ * 2026-12-04: `explained` added; older entries were solved in one pass, so they are complete.
  */
 export function upgradeEntry(item: unknown): unknown {
   if (typeof item !== "object" || item === null) return item;
-  const entry = item as { solution?: { problems?: unknown } };
+  const withFlag = "explained" in item ? item : { ...item, explained: true };
+  const entry = withFlag as { solution?: { problems?: unknown } };
   const problems = entry.solution?.problems;
-  if (!Array.isArray(problems)) return item;
+  if (!Array.isArray(problems)) return withFlag;
   return {
     ...entry,
     solution: {
@@ -154,6 +175,25 @@ export function addToHistory(store: KeyValueStore, entry: HistoryEntry): boolean
     }
   }
   return false;
+}
+
+/**
+ * Replaces a saved entry in place, keeping its position. Used when the explanations arrive after
+ * the answer was saved. If the entry is gone (deleted meanwhile, or never saved because storage
+ * was full) it is not added back. Returns whether it was saved. Never throws, like addToHistory.
+ */
+export function updateHistoryEntry(store: KeyValueStore, entry: HistoryEntry): boolean {
+  try {
+    const list = loadHistory(store);
+    const i = list.findIndex((e) => e.id === entry.id);
+    if (i === -1) return false;
+    list[i] = entry;
+    store.setItem(KEYS.history, JSON.stringify(list));
+    return true;
+  } catch (err) {
+    console.warn("history update failed", err);
+    return false;
+  }
 }
 
 export function deleteFromHistory(store: KeyValueStore, id: string): void {
