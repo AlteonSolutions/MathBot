@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#c0392b" />
+    <meta name="theme-color" content="#e6edf3" />
     <meta
       name="description"
       content="Photograph a math problem and get a worked, step-by-step solution."
@@ -15,28 +15,39 @@
   <body>
     <header class="bar">
       <button class="bar-title" data-go="home" type="button">MathBot</button>
-      <button class="icon-btn" data-go="settings" type="button" aria-label="Settings">⚙</button>
+      <button id="bar-action" class="bar-link" data-go="settings" type="button">Settings</button>
     </header>
 
     <main>
-      <section id="view-home" class="view">
-        <div id="key-missing" class="callout work" hidden>
-          <h3>One-time setup</h3>
-          <p>Add your Anthropic API key so MathBot can read photos.</p>
-          <button class="btn" data-go="settings" type="button">Open settings</button>
+      <section id="view-home" class="view home">
+        <div id="key-missing" class="setup-note" hidden>
+          <p><strong>First, add your Anthropic API key.</strong> MathBot uses it to read photos.</p>
+          <button class="btn" data-go="settings" type="button">Add API key</button>
         </div>
 
-        <label class="btn primary big">
-          📷 Take a photo
-          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
+        <label class="snap">
+          <span class="corner tl" aria-hidden="true"></span>
+          <span class="corner tr" aria-hidden="true"></span>
+          <span class="corner bl" aria-hidden="true"></span>
+          <span class="corner br" aria-hidden="true"></span>
+          <span class="shutter" aria-hidden="true"></span>
+          <span class="snap-title">Snap a problem</span>
+          <span class="snap-hint">One problem or a whole page. Lay it flat, in good light.</span>
+          <input
+            id="camera-input"
+            class="visually-hidden"
+            type="file"
+            accept="image/*"
+            capture="environment"
+          />
         </label>
-        <label class="btn big">
-          🖼 Choose from gallery
-          <input id="gallery-input" type="file" accept="image/*" hidden />
+        <label class="text-link">
+          Use a photo you already took
+          <input id="gallery-input" class="visually-hidden" type="file" accept="image/*" />
         </label>
 
         <h2 class="section-title">Recent</h2>
-        <p id="history-empty" class="muted">Solved problems show up here.</p>
+        <p id="history-empty" class="muted">Problems you solve are kept here, newest first.</p>
         <ul id="history-list" class="history"></ul>
       </section>
 
@@ -80,36 +91,59 @@
         </div>
       </section>
 
-      <section id="view-settings" class="view" hidden>
-        <h2 class="section-title">Settings</h2>
-        <label class="field">
-          Anthropic API key
-          <input
-            id="key-input"
-            type="password"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="sk-ant-…"
-          />
-        </label>
-        <label class="check"> <input id="key-show" type="checkbox" /> Show key </label>
-        <p class="muted">
-          Create a key in the Claude Console at platform.claude.com, under API keys. It is stored
-          only on this phone and sent only to Anthropic. Each photo costs a few cents to a few tens
-          of cents, billed to that key.
-        </p>
-        <label class="field">
-          Model
-          <select id="model-select">
-            <option value="claude-opus-5-5">Claude Opus 5.5 (most careful)</option>
-            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cheaper, faster)</option>
-          </select>
-        </label>
-        <label class="check">
-          <input id="why-toggle" type="checkbox" /> Show the explanation under each step
-        </label>
-        <p id="settings-saved" class="muted" hidden>Saved.</p>
-        <button id="settings-save" class="btn primary" type="button">Save</button>
+      <section id="view-settings" class="view settings" hidden>
+        <h1 class="page-title">Settings</h1>
+
+        <section class="setting">
+          <h2><label for="key-input">Anthropic API key</label></h2>
+          <p id="key-status" class="key-status"></p>
+          <div class="key-field">
+            <input
+              id="key-input"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="sk-ant-…"
+            />
+            <button id="key-show" class="btn small" type="button" aria-pressed="false">Show</button>
+          </div>
+          <p class="muted">
+            Create one in the Claude Console (platform.claude.com) under API keys. It stays on this
+            phone and is sent only to Anthropic, which bills each photo to it: a few cents to a few
+            tens of cents.
+          </p>
+        </section>
+
+        <fieldset class="setting">
+          <legend><h2>Which Claude solves the problems</h2></legend>
+          <label class="choice">
+            <input type="radio" name="model" value="claude-opus-5-5" />
+            <span>
+              <strong>Claude Opus 5.5</strong>
+              <span class="muted">Most careful. Best for multi-step and word problems.</span>
+            </span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="model" value="claude-sonnet-5-5" />
+            <span>
+              <strong>Claude Sonnet 5.5</strong>
+              <span class="muted">Faster and about half the cost. Fine for routine practice.</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <section class="setting">
+          <h2>Explanations</h2>
+          <label class="switch-row">
+            <span>Show why under each step</span>
+            <input id="why-toggle" class="switch" type="checkbox" role="switch" />
+          </label>
+        </section>
+
+        <div class="settings-actions">
+          <button id="settings-save" class="btn primary" type="button">Save settings</button>
+          <p id="settings-saved" class="save-status" role="status" hidden>Settings saved.</p>
+        </div>
       </section>
     </main>
 

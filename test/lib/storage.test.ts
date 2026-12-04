@@ -3,6 +3,8 @@ import {
   addToHistory,
   DEFAULT_SETTINGS,
   HISTORY_LIMIT,
+  historyRowText,
+  keyStatus,
   loadHistory,
   loadSettings,
   makeSolutionRecord,
@@ -85,5 +87,31 @@ describe("history", () => {
 
   it("reports failure when even one entry will not fit", () => {
     expect(addToHistory(memoryStore(10), entry(1))).toBe(false);
+  });
+});
+
+describe("keyStatus", () => {
+  it("shows only the last four characters of a saved key", () => {
+    const text = keyStatus("sk-ant-api03-secretpart-x7Qa");
+    expect(text).toBe("Key saved, ending in x7Qa.");
+    expect(text).not.toContain("secret");
+  });
+  it("says when there is no key", () => {
+    expect(keyStatus("  ")).toMatch(/No key saved/);
+  });
+});
+
+describe("historyRowText", () => {
+  const problem = SOLVED.problems[0]!;
+  it("uses the topic as the title and the label as the detail", () => {
+    expect(historyRowText(SOLVED)).toEqual({ title: "Multiplying fractions", detail: "#1" });
+  });
+  it("counts the other problems in the photo", () => {
+    const three = { ...SOLVED, problems: [problem, problem, problem] };
+    expect(historyRowText(three).detail).toBe("#1 and 2 more problems");
+  });
+  it("names an unreadable photo instead of leaving the row blank", () => {
+    const none = { status: "unreadable" as const, message: "Blurry", problems: [] };
+    expect(historyRowText(none)).toEqual({ title: "Couldn't read the photo", detail: "" });
   });
 });

@@ -6,7 +6,7 @@
  * The backing store is passed in, so tests run against a Map and never touch a browser.
  */
 import { z } from "zod";
-import { SolutionSchema } from "./solution";
+import { SolutionSchema, type Solution } from "./solution";
 
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -42,6 +42,35 @@ export const DEFAULT_SETTINGS: Settings = {
   model: "claude-opus-5-5",
   show_why: true,
 };
+
+/**
+ * What the settings screen says about the saved key, without showing it. The last 4 characters
+ * are enough to tell two keys apart and too few to be useful to anyone reading over a shoulder.
+ */
+export function keyStatus(apiKey: string): string {
+  const key = apiKey.trim();
+  if (!key) return "No key saved yet. Solving a photo needs one.";
+  return `Key saved, ending in ${key.slice(-4)}.`;
+}
+
+/**
+ * The text of one Recent row: the first problem's topic as the title, its label and any further
+ * problems as the detail. No " · " joins: run-together meta strings were hard to scan on a phone.
+ */
+export function historyRowText(solution: Solution): { title: string; detail: string } {
+  const [first, ...rest] = solution.problems;
+  if (!first) {
+    return {
+      title: solution.status === "unreadable" ? "Couldn't read the photo" : "No math problem found",
+      detail: "",
+    };
+  }
+  const label = first.label.trim();
+  const more =
+    rest.length === 0 ? "" : rest.length === 1 ? "1 more problem" : `${rest.length} more problems`;
+  const detail = label && more ? `${label} and ${more}` : label || (more ? `And ${more}` : "");
+  return { title: first.topic.trim() || "Math problem", detail };
+}
 
 export const HistoryEntrySchema = z
   .object({

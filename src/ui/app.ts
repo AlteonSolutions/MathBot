@@ -14,6 +14,8 @@ import {
   loadHistory,
   loadSettings,
   makeSolutionRecord,
+  historyRowText,
+  keyStatus,
   ModelSchema,
   saveSettings,
   type HistoryEntry,
@@ -42,6 +44,10 @@ export function startApp(store: KeyValueStore): void {
     }
     if (view === "home") renderHome();
     if (view === "settings") renderSettings();
+    // The header's right button leads to settings, and back out of them.
+    const action = el("bar-action");
+    action.textContent = view === "settings" ? "Done" : "Settings";
+    action.dataset["go"] = view === "settings" ? "home" : "settings";
     window.scrollTo(0, 0);
   }
 
@@ -51,18 +57,18 @@ export function startApp(store: KeyValueStore): void {
     el("history-empty").hidden = history.length > 0;
     el("history-list").innerHTML = history
       .map((h) => {
-        const first = h.solution.problems[0];
-        const title = first ? [first.label, first.topic].filter(Boolean).join(" · ") : "Unsolved";
-        const more = h.solution.problems.length > 1 ? ` +${h.solution.problems.length - 1}` : "";
-        const when = new Date(h.created_at).toLocaleString(undefined, {
+        const { title, detail } = historyRowText(h.solution);
+        const when = new Date(h.created_at).toLocaleDateString(undefined, {
           month: "short",
           day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
         });
         return `<li><button type="button" data-history="${escapeHtml(h.id)}">
           <img src="${escapeHtml(h.thumbnail)}" alt="" />
-          <span><strong>${escapeHtml(title)}${more}</strong><br /><span class="muted">${escapeHtml(when)}</span></span>
+          <span class="h-text">
+            <span class="h-title">${escapeHtml(title)}</span>
+            ${detail ? `<span class="h-detail">${escapeHtml(detail)}</span>` : ""}
+          </span>
+          <time datetime="${escapeHtml(h.created_at)}">${escapeHtml(when)}</time>
         </button></li>`;
       })
       .join("");
@@ -71,7 +77,13 @@ export function startApp(store: KeyValueStore): void {
   function renderSettings(): void {
     const s = loadSettings(store);
     el<HTMLInputElement>("key-input").value = s.api_key;
-    el<HTMLSelectElement>("model-select").value = s.model;
+    el<HTMLInputElement>("key-input").type = "password";
+    el("key-show").textContent = "Show";
+    el("key-show").setAttribute("aria-pressed", "false");
+    el("key-status").textContent = keyStatus(s.api_key);
+    for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="model"]')) {
+      radio.checked = radio.value === s.model;
+    }
     el<HTMLInputElement>("why-toggle").checked = s.show_why;
     el("settings-saved").hidden = true;
   }
@@ -182,20 +194,25 @@ export function startApp(store: KeyValueStore): void {
     show("home");
   });
 
-  el<HTMLInputElement>("key-show").addEventListener("change", (e) => {
-    el<HTMLInputElement>("key-input").type = (e.currentTarget as HTMLInputElement).checked
-      ? "text"
-      : "password";
+  el("key-show").addEventListener("click", () => {
+    const input = el<HTMLInputElement>("key-input");
+    const showing = input.type === "password";
+    input.type = showing ? "text" : "password";
+    el("key-show").textContent = showing ? "Hide" : "Show";
+    el("key-show").setAttribute("aria-pressed", String(showing));
   });
   el("settings-save").addEventListener("click", () => {
-    const model = ModelSchema.safeParse(el<HTMLSelectElement>("model-select").value);
+    const picked = document.querySelector<HTMLInputElement>('input[name="model"]:checked');
+    const model = ModelSchema.safeParse(picked?.value);
     try {
+      const apiKey = el<HTMLInputElement>("key-input").value.trim();
       saveSettings(store, {
-        api_key: el<HTMLInputElement>("key-input").value.trim(),
+        api_key: apiKey,
         model: model.success ? model.data : "claude-opus-5-5",
         show_why: el<HTMLInputElement>("why-toggle").checked,
       });
-      el("settings-saved").textContent = "Saved.";
+      el("settings-saved").textContent = "Settings saved.";
+      el("key-status").textContent = keyStatus(apiKey);
     } catch (err) {
       console.error("settings save", err);
       el("settings-saved").textContent =

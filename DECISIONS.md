@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-04 – Dress the app as graph paper under a camera; keep red for the teacher's pen
+
+**Context.** A design pass on the home and settings screens. The first build used a cream background, a red header bar, emoji buttons and a list of identical white cards, a look that could belong to any app.
+**Decision.** The app surface is graph-paper blue (`#E6EDF3`) with graphite ink (`#22303D`). Pencil yellow (`#F4C430`) marks the one thing to do next. Red (`#C0392B`) is the teacher's pen: it appears on the notebook pages and on errors, nowhere else. Patrick Hand is for what the teacher writes (app name, the hero, problem names); the system sans is for what the app says. Home opens on a graph-paper "viewfinder" with a shutter button. Recent is a ruled list, not cards. Settings explains each choice in plain words (key status by its last four characters, the model trade-off, a switch for explanations).
+**Rejected.** Keeping red as the app's brand colour: it would compete with the red corrections that carry meaning on the solution page. A heavier grid line every fifth square in the hero: it ran through the hint text.
+**Consequence.** New screens use the tokens at the top of `src/styles.css`. A new use of red outside the notebook needs a reason. Supersedes: none.
+
 ### 2026-12-04 – Write math as a LaTeX subset and draw it with our own renderer
 
 **Context.** Solutions must look handwritten, with cross-cancelling drawn the way a teacher draws it (struck value, new value above a numerator or below a denominator). Structured outputs reject recursive JSON schemas, so a nested math tree can't be the output format.

@@ -7,6 +7,9 @@ working, a short "How to solve" box gives the general method for that kind of pr
 review before sitting down to help. Fractions,
 geometry, algebra, word problems: anything Claude can read from the photo.
 
+The app around the solutions is styled as graph paper under a phone camera, with pencil yellow
+for the next action. Red appears only as the teacher's pen on the solution pages and on errors.
+
 Built for parents who homeschool, for the moments when the answer key gives the answer but not
 the path to it. It is a PWA (progressive web app): a web page that Android can install to the home
 screen and open like an app.
