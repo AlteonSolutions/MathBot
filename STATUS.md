@@ -5,7 +5,7 @@ _Last updated 2026-12-04._
 ## Works
 
 - Photo from camera or gallery, optional "which problem?" note, solve, worked solution in notebook
-  style with margin notes, cross-cancelling, a check section, feedback on the student's work when
+  style with margin notes, a short "How to solve" method summary, cross-cancelling, a check section, feedback on the student's work when
   the photo shows it, and a tip for explaining it.
 - Several problems in one photo are solved separately, in page order.
 - Unreadable or non-math photos get a message saying what to retake instead of a made-up answer.

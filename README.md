@@ -2,7 +2,9 @@
 
 Photograph a math problem and get a worked, step-by-step solution written like a teacher's
 notebook: each line of working, the teacher's red margin note, cross-cancelling drawn as cancel
-strokes, the answer boxed, and a plain-English "why" under each step for the parent. Fractions,
+strokes, the answer boxed, and a plain-English "why" under each step for the parent. Above the
+working, a short "How to solve" box gives the general method for that kind of problem, quick to
+review before sitting down to help. Fractions,
 geometry, algebra, word problems: anything Claude can read from the photo.
 
 Built for parents who homeschool, for the moments when the answer key gives the answer but not

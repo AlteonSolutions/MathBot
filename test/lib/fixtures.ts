@@ -8,6 +8,8 @@ export const SOLVED: Solution = {
     {
       label: "#1",
       topic: "Multiplying fractions",
+      method:
+        "Cross-cancel: divide any top and any bottom by a number that goes into both. Then multiply across the top and across the bottom.",
       statement: "\\frac{12}{25} \\times \\frac{10}{16}",
       steps: [
         { math: "\\frac{12}{25} \\times \\frac{10}{16}", note: "", why: "The problem." },

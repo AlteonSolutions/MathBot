@@ -34,6 +34,11 @@ export const ProblemSchema = z
     label: z.string(),
     /** For example "Multiplying fractions" or "Surface area of a prism". */
     topic: z.string(),
+    /**
+     * The general method for this kind of problem in a few short sentences, for the parent to
+     * review before helping. No numbers from this particular problem.
+     */
+    method: z.string(),
     /** The problem as read from the photo, in the LaTeX subset (\text{} for words). */
     statement: z.string(),
     steps: z.array(StepSchema),

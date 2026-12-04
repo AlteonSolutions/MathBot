@@ -55,6 +55,19 @@ describe("history", () => {
     expect(list[0]?.created_at).toBe(entry(HISTORY_LIMIT + 3).created_at);
   });
 
+  it("keeps entries saved before problems had a method", () => {
+    const store = memoryStore();
+    addToHistory(store, entry(1));
+    const raw = JSON.parse(store.data.get("mathbot.history.v1")!) as Array<{
+      solution: { problems: Array<Record<string, unknown>> };
+    }>;
+    delete raw[0]!.solution.problems[0]!["method"];
+    store.data.set("mathbot.history.v1", JSON.stringify(raw));
+    const list = loadHistory(store);
+    expect(list.length).toBe(1);
+    expect(list[0]?.solution.problems[0]?.method).toBe("");
+  });
+
   it("drops one bad entry, not the whole list", () => {
     const store = memoryStore();
     addToHistory(store, entry(1));

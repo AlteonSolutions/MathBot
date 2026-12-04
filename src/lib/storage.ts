@@ -74,12 +74,33 @@ export function saveSettings(store: KeyValueStore, settings: Settings): void {
   store.setItem(KEYS.settings, JSON.stringify(SettingsSchema.parse(settings)));
 }
 
+/**
+ * Brings an entry saved by an older build up to the current shape before validation, so a new
+ * field doesn't make every saved solution fail the schema and vanish from Recent.
+ * 2026-12-04: `method` added to each problem; older entries get an empty one (no callout shown).
+ */
+export function upgradeEntry(item: unknown): unknown {
+  if (typeof item !== "object" || item === null) return item;
+  const entry = item as { solution?: { problems?: unknown } };
+  const problems = entry.solution?.problems;
+  if (!Array.isArray(problems)) return item;
+  return {
+    ...entry,
+    solution: {
+      ...entry.solution,
+      problems: problems.map((p: unknown) =>
+        typeof p === "object" && p !== null && !("method" in p) ? { ...p, method: "" } : p,
+      ),
+    },
+  };
+}
+
 export function loadHistory(store: KeyValueStore): HistoryEntry[] {
   const raw = readJson(store, KEYS.history);
   if (!Array.isArray(raw)) return [];
   // Entry by entry, so one bad entry costs that entry and not the whole history.
   return raw.flatMap((item) => {
-    const parsed = HistoryEntrySchema.safeParse(item);
+    const parsed = HistoryEntrySchema.safeParse(upgradeEntry(item));
     return parsed.success ? [parsed.data] : [];
   });
 }

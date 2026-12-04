@@ -182,6 +182,11 @@ main {
   margin-bottom: 0;
 }
 
+.callout.method {
+  border-left-color: #3c8d5a;
+  background: #f3faf5;
+}
+
 .callout.work {
   border-left-color: #d4a017;
 }

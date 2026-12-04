@@ -14,7 +14,7 @@ function stepRow(step: Step, showWhy: boolean): string {
   return `<div class="row${m.tall ? " tall" : ""}"><span class="math">${m.html}</span>${note}</div>${why}`;
 }
 
-function callout(kind: "tip" | "work", title: string, text: string): string {
+function callout(kind: "method" | "tip" | "work", title: string, text: string): string {
   if (!text.trim()) return "";
   return `<aside class="callout ${kind}"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></aside>`;
 }
@@ -32,6 +32,7 @@ function problemView(p: Problem, showWhy: boolean): string {
     <section class="problem">
       ${heading ? `<h2>${escapeHtml(heading)}</h2>` : ""}
       <div class="statement">${statement.html}</div>
+      ${callout("method", "How to solve", p.method)}
       <div class="pp">${steps}${check}</div>
       <p class="final">Answer: <span class="final-math">${answer.html}</span></p>
       ${callout("work", "Your student's work", p.student_work)}
