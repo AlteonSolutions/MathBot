@@ -24,8 +24,9 @@ pnpm dev         # http://localhost:5173
 Open Settings in the app and paste an Anthropic API key (create one in the Claude Console at
 platform.claude.com). Each photo costs a few cents to a few tens of cents on that key.
 
-To install it on a phone it has to be served over HTTPS. CI publishes `main` to GitHub Pages once
-Pages is switched on; `docs/hosting.md` has the steps.
+It's live at https://alteonsolutions.github.io/MathBot/. To install it, open that in Chrome on an
+Android phone, then **⋮ → Install app**. CI republishes it on every push to `main` that passes
+the gate (`docs/hosting.md`).
 
 ## How it works
 

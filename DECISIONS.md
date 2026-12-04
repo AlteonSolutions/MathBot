@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-04 – Make the repo public so GitHub Pages is free
+
+**Context.** The account is on GitHub's free plan, which offers Pages only on public repos.
+**Decision.** The user made the repo public. Before that, the history was checked: no secrets (the one key-like string is a fake one in a test), the session log on `worklog` holds only timestamps, and the first commit shows the owner's work email.
+**Rejected.** A paid plan for private Pages: a cost for no benefit, since the build holds no secrets. Cloudflare Pages or Netlify: another account to manage.
+**Consequence.** All code and history are readable by anyone. Never commit anything private, including real worksheet photos (already a rule for fixtures). Supersedes: the private-repo consequence of 2026-12-04 "Host on GitHub Pages, deployed from main by CI".
+
 ### 2026-12-04 – Host on GitHub Pages, deployed from main by CI
 
 **Context.** The viewfinder camera and installing on a phone both need HTTPS. The user asked for GitHub Pages.

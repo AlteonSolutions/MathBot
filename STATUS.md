@@ -21,9 +21,8 @@ _Last updated 2026-12-04._
 
 ## Not done
 
-- **Not live yet.** CI deploys `main` to GitHub Pages, but Pages still has to be switched on in
-  the repo settings and the work merged to `main` (steps in `docs/hosting.md`). Until then it
-  can't be installed on a phone, and the viewfinder only works on localhost.
+- **Not tried on a real phone yet.** The app is live at https://alteonsolutions.github.io/MathBot/
+  (deployed from `main` by CI), but nobody has installed it or used the viewfinder on a real camera.
 - **Not tried against the real API with real worksheet photos.** All checks so far used a stubbed
   reply. The first real photos will show whether the prompt in `src/lib/prompt.ts` needs tuning.
 - No diagrams in solutions: geometry is worked in formulas and words only.
