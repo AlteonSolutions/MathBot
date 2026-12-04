@@ -21,14 +21,8 @@ export interface Rect {
  */
 export function frameToSource(frame: Rect, view: Rect, videoW: number, videoH: number): Rect {
   if (videoW <= 0 || videoH <= 0 || view.w <= 0 || view.h <= 0) return { x: 0, y: 0, w: 0, h: 0 };
-  // object-fit: cover scales by the larger ratio and centres the overflow.
-  const scale = Math.max(view.w / videoW, view.h / videoH);
-  const offsetX = (view.w - videoW * scale) / 2;
-  const offsetY = (view.h - videoH * scale) / 2;
-  const x0 = (frame.x - view.x - offsetX) / scale;
-  const y0 = (frame.y - view.y - offsetY) / scale;
-  const x1 = x0 + frame.w / scale;
-  const y1 = y0 + frame.h / scale;
+  const [x0, y0] = screenToSource(frame.x, frame.y, view, videoW, videoH);
+  const [x1, y1] = screenToSource(frame.x + frame.w, frame.y + frame.h, view, videoW, videoH);
   const cx0 = Math.max(0, Math.min(videoW, x0));
   const cy0 = Math.max(0, Math.min(videoH, y0));
   const cx1 = Math.max(0, Math.min(videoW, x1));
@@ -39,6 +33,24 @@ export function frameToSource(frame: Rect, view: Rect, videoW: number, videoH: n
     w: Math.round(cx1 - cx0),
     h: Math.round(cy1 - cy0),
   };
+}
+
+/**
+ * One screen point to the video's own pixels, unclamped. The single place the object-fit: cover
+ * mapping lives: the crop and tap-to-focus both use it.
+ */
+export function screenToSource(
+  x: number,
+  y: number,
+  view: Rect,
+  videoW: number,
+  videoH: number,
+): [number, number] {
+  // object-fit: cover scales by the larger ratio and centres the overflow.
+  const scale = Math.max(view.w / videoW, view.h / videoH);
+  const offsetX = (view.w - videoW * scale) / 2;
+  const offsetY = (view.h - videoH * scale) / 2;
+  return [(x - view.x - offsetX) / scale, (y - view.y - offsetY) / scale];
 }
 
 /**

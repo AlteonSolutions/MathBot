@@ -31,7 +31,9 @@ the gate (`docs/hosting.md`).
 ## How it works
 
 1. The in-app camera (`src/ui/camera.ts`) shows a centred box, like a QR scanner, and sends only
-   what is inside it; the box is resized by dragging a corner. Where the browser won't open the
+   what is inside it; the box is resized by dragging a corner. It picks a back camera that can
+   autofocus (skipping a fixed-focus wide-angle lens), keeps it focusing, and focuses where the
+   parent taps; the rules are in `src/lib/cameraFocus.ts`. Where the browser won't open the
    camera (no HTTPS, permission off), the phone's own camera app is offered instead. A gallery
    photo is sent whole. `src/ui/photo.ts` scales the photo to 2048 px on the long edge as JPEG.
 2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key,
