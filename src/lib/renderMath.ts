@@ -76,3 +76,13 @@ export function renderMath(src: string): RenderedMath {
   const { nodes, warnings } = parseMath(src);
   return { html: renderNodes(nodes, "line"), tall: hasFraction(nodes), warnings };
 }
+
+/**
+ * Renders a red margin note. Notes are mostly words ("12 & 16 ÷ 4"), but the model sometimes
+ * writes a little math in them ("slope m_{2} = -\frac{1}{2}"). They used to be printed as plain
+ * text, and that math showed up as raw LaTeX with its curly brackets. A bare & or $ in a note is
+ * a word or a price, not LaTeX alignment or math mode, so it is kept rather than dropped.
+ */
+export function renderNote(src: string): string {
+  return renderMath(src.replace(/(^|[^\\])([&$])/g, "$1\\$2")).html;
+}

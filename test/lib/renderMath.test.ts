@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderMath } from "../../src/lib/renderMath";
+import { renderMath, renderNote } from "../../src/lib/renderMath";
 import { ANSWER_PROMPT, EXPLAIN_PROMPT } from "../../src/lib/prompt";
 
 describe("renderMath", () => {
@@ -35,5 +35,26 @@ describe("renderMath", () => {
     for (const ex of examples) {
       expect(renderMath(ex).warnings, ex).toEqual([]);
     }
+  });
+});
+
+describe("renderNote", () => {
+  // The bug: a note with a subscript or a fraction showed its LaTeX, curly brackets and all.
+  it("renders math in a margin note instead of showing LaTeX", () => {
+    const html = renderNote("divide by 4; slope m_{2} = -\\frac{1}{2}");
+    expect(html).not.toMatch(/[{}\\]/);
+    expect(html).toContain('m<sub class="sb">2</sub>');
+    expect(html).toContain('<span class="f">');
+    expect(html).toContain("divide by 4; slope ");
+  });
+
+  it("keeps a bare & and $, which in a note are words, not LaTeX", () => {
+    expect(renderNote("12 & 16 ÷ 4")).toBe("12 &amp; 16 ÷ 4");
+    expect(renderNote("$5 each")).toBe("$5 each");
+    expect(renderNote("already \\& escaped")).toBe("already &amp; escaped");
+  });
+
+  it("escapes note text", () => {
+    expect(renderNote("<b>x</b>")).not.toContain("<b>");
   });
 });

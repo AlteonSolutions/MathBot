@@ -43,7 +43,8 @@ How to solve
 
 Each step
 - "math": the line of working, in the LaTeX subset below.
-- "note": a short margin note in the teacher's red pen, a few words at most, saying what was done, for example "12 & 16 ÷ 4" or "formula" or "subtract 5 from both sides". Empty string if the line speaks for itself.
+- "note": a short margin note in the teacher's red pen, a few words at most, saying what was done, for example "12 & 16 ÷ 4" or "formula" or "subtract 5 from both sides". Mostly plain words; any math in it uses the same LaTeX subset as "math". Empty string if the line speaks for itself.
+- "math" holds only math: no sentences or commentary in \\text{...} (units are fine). A conclusion such as "so the lines are perpendicular" goes in the note.
 - The last line of working ends with the final answer in \\boxed{...}.
 - "answer": the final answer, simplified, with units, in the LaTeX subset.
 

@@ -19,11 +19,12 @@ _Last updated 2026-12-04._
   working is written onto the paper one line at a time, each drawn in from left to right at a
   steady pace. A solution opened from Recent appears at once.
 - A simple result: the working on notebook paper with red margin notes and the answer boxed on
-  the last line. "Explain each step" fetches a "How to solve" line for the top of the paper, the
+  the last line. Margin notes render any math in them (subscripts, fractions) rather than
+  showing raw LaTeX, which they did until 2026-12-05. "Explain each step" fetches a "How to solve" line for the top of the paper, the
   whys, a check, student-work feedback and a tip only when tapped (with a retry if it fails).
 - Settings: API key and model (Haiku 5.5 by default, Sonnet 5.5 or Opus 5.5).
 - Installable PWA build with offline app shell.
-- Gate: 78 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
+- Gate: 81 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
   against a stubbed API in a phone-sized browser was run by hand on 2026-12-04.
 
 ## Not done
