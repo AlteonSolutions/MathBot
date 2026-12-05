@@ -1081,9 +1081,28 @@ input[type="password"]:focus-visible {
   align-items: center;
 }
 
+/* Inside .math every piece is a flex item, centred, with a 4px gap. Left like that, m_{1}
+   came out as "m 1": the small 1 floated at mid-height a gap away from its m. So scripts pull
+   back over the gap and shift down (subscript) or up (superscript) from the centre line. */
 .sp,
 .sb {
   font-size: 0.65em;
+  position: relative;
+  vertical-align: baseline;
+  line-height: 1;
+}
+
+.math .sp,
+.math .sb {
+  margin-left: -3px;
+}
+
+.sb {
+  top: 0.35em;
+}
+
+.sp {
+  top: -0.45em;
 }
 
 .sq {

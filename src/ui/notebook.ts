@@ -6,7 +6,7 @@
  * lib/renderMath.ts; this file only arranges steps and notes on the page. Every piece
  * of model text is escaped or rendered through renderMath, which escapes.
  */
-import { escapeHtml, renderMath } from "../lib/renderMath";
+import { escapeHtml, renderMath, renderNote } from "../lib/renderMath";
 import {
   statementRepeatsFirstStep,
   workingWithAnswer,
@@ -31,7 +31,7 @@ function stepRow(step: Step, ink: Ink): string {
   const order = ink.next++ - ink.from;
   const cls = `row${m.tall ? " tall" : ""}${order >= 0 ? " ink" : ""}`;
   const style = order >= 0 ? ` style="--i:${order}"` : "";
-  const note = step.note.trim() ? `<span class="note">${escapeHtml(step.note)}</span>` : "";
+  const note = step.note.trim() ? `<span class="note">${renderNote(step.note)}</span>` : "";
   const why = step.why.trim() ? `<div class="why">${escapeHtml(step.why)}</div>` : "";
   return `<div class="${cls}"${style}><span class="math">${m.html}</span>${note}</div>${why}`;
 }
