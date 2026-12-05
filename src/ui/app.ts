@@ -1,6 +1,7 @@
 /*
- * Screen flow: home → preview → working → result, plus settings. The result screen shows the
- * working and answer; the deeper explanation is fetched only when the parent taps for it. Plain DOM, no framework: five
+ * Screen flow: home → preview → working → result, plus settings. The working screen shows the
+ * photo being read until the whole answer is in; the result screen then writes the paper in line
+ * by line. The deeper explanation is fetched only when the parent taps for it. Plain DOM, no framework: five
  * screens and one async call do not need one, and fewer dependencies keep the installed app small
  * and working offline.
  *
@@ -24,7 +25,6 @@ import {
   type HistoryEntry,
   type KeyValueStore,
 } from "../lib/storage";
-import type { Solution } from "../lib/solution";
 import { solutionView } from "./notebook";
 import { setupCamera } from "./camera";
 import { preparePhoto, type PreparedPhoto } from "./photo";
@@ -117,56 +117,18 @@ export function startApp(store: KeyValueStore): void {
   }
 
   /**
-   * The finished result. `inPlace` keeps the scroll position, for when the same screen was just
-   * showing the working as it was written; otherwise the screen opens at the top.
+   * The result screen. `reveal` writes the paper in line by line at a steady pace, for a solution
+   * that has just arrived; one opened from Recent appears at once.
    */
-  function renderResult(entry: HistoryEntry, savedOk: boolean, inPlace = false): void {
+  function renderResult(entry: HistoryEntry, savedOk: boolean, reveal = false): void {
     shown = entry;
     renderHeader(entry.thumbnail, entry.hint);
-    const y = window.scrollY;
     const body = el("result-body");
     body.classList.remove("explained");
-    // Coming straight from the live drawing, leave the paper alone if nothing changed, so the
-    // last line's write-in isn't cut short; only lines not drawn yet are written in.
-    const plain = solutionView(entry.solution);
-    if (!inPlace || plain !== lastWritingHtml) {
-      body.innerHTML = inPlace ? solutionView(entry.solution, rowsDrawn) : plain;
-    }
+    body.innerHTML = solutionView(entry.solution, reveal ? 0 : Infinity);
     el("result-saved-warning").hidden = savedOk;
-    el("result-writing").hidden = true;
-    el("result-actions").hidden = false;
     renderExplainStatus(entry);
-    if (inPlace) window.scrollTo(0, y);
-    else show("result");
-  }
-
-  /**
-   * The working while it is still being written: drawn on the result screen line by line, with
-   * the finish actions hidden and a cancel button in their place. Nothing is saved yet.
-   */
-  let rowsDrawn = 0;
-  let lastWritingHtml = "";
-  function renderWriting(solution: Solution, thumbnail: string, hintText: string): void {
-    const view = el("view-result");
-    if (view.hidden) {
-      shown = null;
-      rowsDrawn = 0;
-      renderHeader(thumbnail, hintText);
-      el("result-saved-warning").hidden = true;
-      el("explain-status").hidden = true;
-      el("result-actions").hidden = true;
-      el("result-writing").hidden = false;
-      show("result");
-      view.classList.remove("enter");
-      void view.offsetWidth; // restart the fade if it ran before
-      view.classList.add("enter");
-    }
-    // Follow the newest line only if the parent hasn't scrolled up to read something.
-    const following = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
-    el("result-body").innerHTML = solutionView(solution, rowsDrawn);
-    lastWritingHtml = solutionView(solution);
-    rowsDrawn = solution.problems.reduce((n, p) => n + p.steps.length, 0);
-    if (following) el("result-writing").scrollIntoView({ block: "end", behavior: "smooth" });
+    show("result");
   }
 
   /**
@@ -290,9 +252,8 @@ export function startApp(store: KeyValueStore): void {
         hint,
         signal: abort.signal,
         onWriting: () => {
-          el("working-status").textContent = "Working it out…";
+          el("working-status").textContent = "Writing it out…";
         },
-        onPartial: (partial) => renderWriting(partial, current.thumbnail, hint),
       });
       const entry = makeSolutionRecord({
         hint,
@@ -303,7 +264,7 @@ export function startApp(store: KeyValueStore): void {
       });
       lastPhoto = { id: entry.id, base64: photo.base64 };
       const savedOk = addToHistory(store, entry);
-      renderResult(entry, savedOk, !el("view-result").hidden);
+      renderResult(entry, savedOk, true);
     } catch (err) {
       const appErr = err instanceof AppError ? err : new AppError("UNKNOWN", err);
       show("preview");
@@ -352,7 +313,6 @@ export function startApp(store: KeyValueStore): void {
     else show("home");
   });
   el("cancel-btn").addEventListener("click", () => abort?.abort());
-  el("writing-cancel").addEventListener("click", () => abort?.abort());
   el("delete-btn").addEventListener("click", () => {
     if (shown) {
       explaining.get(shown.id)?.abort();

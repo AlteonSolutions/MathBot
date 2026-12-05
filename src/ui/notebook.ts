@@ -16,9 +16,9 @@ import {
 } from "../lib/solution";
 
 /**
- * Rows at or past `inkFrom` (counted across the whole solution) are new since the last draw and
- * get the "ink" class, which writes them in from left to right. While the working streams the
- * paper is redrawn on each new line, and only the new line should animate.
+ * Rows at or past `inkFrom` (counted across the whole solution) get the "ink" class, which writes
+ * them in from left to right, and `--i`, their place in the sequence, which staggers them so the
+ * paper is written one line after another at a steady pace.
  */
 interface Ink {
   next: number;
@@ -28,10 +28,12 @@ interface Ink {
 function stepRow(step: Step, ink: Ink): string {
   const m = renderMath(step.math);
   if (m.warnings.length > 0) console.warn("math markup", step.math, m.warnings);
-  const fresh = ink.next++ >= ink.from ? " ink" : "";
+  const order = ink.next++ - ink.from;
+  const cls = `row${m.tall ? " tall" : ""}${order >= 0 ? " ink" : ""}`;
+  const style = order >= 0 ? ` style="--i:${order}"` : "";
   const note = step.note.trim() ? `<span class="note">${escapeHtml(step.note)}</span>` : "";
   const why = step.why.trim() ? `<div class="why">${escapeHtml(step.why)}</div>` : "";
-  return `<div class="row${m.tall ? " tall" : ""}${fresh}"><span class="math">${m.html}</span>${note}</div>${why}`;
+  return `<div class="${cls}"${style}><span class="math">${m.html}</span>${note}</div>${why}`;
 }
 
 /**
@@ -74,7 +76,7 @@ function problemView(p: Problem, ink: Ink): string {
     </section>`;
 }
 
-/** `inkFrom`: rows from this index on are new and are written in. Omitted: nothing animates. */
+/** `inkFrom`: rows from this index on are written in, in order. Omitted: nothing animates. */
 export function solutionView(solution: Solution, inkFrom = Infinity): string {
   if (solution.status !== "solved") {
     const title =

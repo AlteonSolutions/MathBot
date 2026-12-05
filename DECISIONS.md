@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-05 – Reveal the finished answer line by line instead of drawing it as it streams
+
+**Context.** Drawing the working as it streamed felt uneven: lines arrived whenever the model finished them, in bursts and pauses. Solving was now fast enough that the user preferred to wait for the whole answer, as long as it was then revealed line by line.
+**Decision.** The photo with its scan line stays up until the whole answer has arrived and been validated. The result screen then writes the paper in one line at a time: each row is drawn in from left to right, starting 0.3 s after the one before. Solutions opened from Recent appear at once, and reduced motion shows everything immediately. The partial-reply reader (`partialJson.ts`, `partialSolution`) is removed, since nothing reads half-written replies any more.
+**Rejected.** Smoothing the live stream by queueing lines and releasing them at an even pace: the same look, but more code, and the answer line would still wait on the model.
+**Consequence.** Nothing is shown from the reply until it is complete and validated, so the screen never shows working that is later rejected. Supersedes: the live drawing in 2026-12-05 "Draw the working as it streams; move 'How to solve' into the explanation" (the method placement stands).
+
 ### 2026-12-05 – Write the tips on the paper; write new lines in; fold the note away
 
 **Context.** The user found the "Tip for explaining it" and "Your student's work" cards (white boxes with coloured left edges) generic and out of keeping with the notebook, wanted the working to fill the screen more smoothly, and rarely needed the note field now that the viewfinder frames one problem.

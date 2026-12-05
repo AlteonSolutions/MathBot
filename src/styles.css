@@ -782,22 +782,6 @@ input[type="password"]:focus-visible {
   }
 }
 
-/* While the working is still being written: a quiet line under the paper, with cancel. */
-.writing {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--muted);
-  font-size: var(--t-small);
-}
-
-.writing > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* Below the paper: the button for the deeper explanation, or its progress. Quiet, because most
    of the time the paper is all the parent needs. */
 .explain-status {
@@ -862,6 +846,7 @@ input[type="password"]:focus-visible {
   *::after {
     transition: none !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }
@@ -927,13 +912,15 @@ input[type="password"]:focus-visible {
 }
 
 /*
- * A new line of working is written in from left to right, like pen on paper, as the reply
- * streams. Only rows new since the last draw carry .ink. Reduced motion skips it (rule above).
+ * A new solution is written onto the paper line by line, like pen on paper: each row is drawn in
+ * from left to right, starting 0.3 s after the one before (about two lines a second, quick enough
+ * that a ten-line solution is written in under four seconds, slow enough to follow). Reduced
+ * motion skips it (rule above). Fill "backwards" only: a row stays hidden until its turn, and once
+ * written has no clip left that could cut off the small red numbers above and below a cancel.
  */
-/* Fill "backwards" only: once written, the row has no clip left that could cut off the small
-   red numbers above and below a cancel. */
 .row.ink {
-  animation: write-in 0.5s ease-out backwards;
+  animation: write-in 0.45s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 0.3s);
 }
 
 @keyframes write-in {
@@ -956,11 +943,6 @@ input[type="password"]:focus-visible {
   from {
     opacity: 0;
   }
-}
-
-/* The switch from the photo being read to the paper. */
-.view.enter {
-  animation: fade-in 0.25s ease-out both;
 }
 
 /* ---------- Notebook paper ---------- */
