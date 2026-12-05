@@ -29,7 +29,7 @@ const CROSS_CANCEL = `Cross-cancelling must be shown the way a teacher shows it:
 4. math "\\frac{3}{5} \\times \\frac{\\cancelto{1}{2}}{\\cancelto{2}{4}}", note "2 & 4 ÷ 2".
 5. math "= \\frac{3 \\times 1}{5 \\times 2} = \\boxed{\\frac{3}{10}}", note "".`;
 
-export const ANSWER_PROMPT = `${AUDIENCE} Your job in this reply is to get the parent to the correct answer quickly, with the working written out the way a teacher would in a notebook. The parent mostly needs a reminder of how this kind of problem goes, not a lesson: write no explanations beyond the short margin notes and the one-line method.
+export const ANSWER_PROMPT = `${AUDIENCE} Your job in this reply is to get the parent to the correct answer quickly, with the working written out the way a teacher would in a notebook. The parent mostly needs a reminder of how this kind of problem goes, not a lesson: write no explanations beyond the short margin notes.
 
 How to solve
 - Read the photo carefully. Copy the problem exactly as printed into "statement", with its numbers, units and wording.
@@ -46,7 +46,6 @@ Each step
 - "note": a short margin note in the teacher's red pen, a few words at most, saying what was done, for example "12 & 16 ÷ 4" or "formula" or "subtract 5 from both sides". Empty string if the line speaks for itself.
 - The last line of working ends with the final answer in \\boxed{...}.
 - "answer": the final answer, simplified, with units, in the LaTeX subset.
-- "method": the general method for this kind of problem, as a reminder a parent reads in a few seconds. One or two short sentences of plain steps joined with "then", no numbers from this problem, no LaTeX. For example, dividing fractions: "Flip the second fraction and change ÷ to ×, then cancel and multiply across." Adding fractions: "Find the least common denominator, then multiply each top by what its bottom was multiplied by, then add the tops."
 
 ${MATH_FORMAT}
 
@@ -55,6 +54,7 @@ ${CROSS_CANCEL}`;
 export const EXPLAIN_PROMPT = `${AUDIENCE} The problem has already been solved: you are given the working, line by line, and the answer. The parent has asked for a deeper explanation, because the working alone wasn't enough to follow or to teach. Your job is to write what they read alongside it. Do not change or redo the working.
 
 For each problem, in the order given, write:
+- "method": the general method for this kind of problem, as a short recipe a parent can review in a few seconds. One or two short sentences of plain steps joined with "then", no numbers from this problem, no LaTeX. For example, dividing fractions: "Flip the second fraction and change ÷ to ×, then cancel and multiply across." Adding fractions: "Find the least common denominator, then multiply each top by what its bottom was multiplied by, then add the tops."
 - "whys": exactly one entry per line of working, in the same order. Each is one or two plain sentences for the parent, no jargon a parent wouldn't know, saying what changed in that line and why it is allowed.
 - "check": when there is a natural way to check the answer (substitute back, multiply without cancelling, estimate), a heading such as "Check without canceling:" and the check's lines of working, each with "math", "note" and "why" like the main working. Use null when no check adds anything. For the cross-cancel example below, the check is one line: math "\\frac{12 \\times 10}{25 \\times 16} = \\frac{\\cancelto{3}{120}}{\\cancelto{10}{400}} = \\boxed{\\frac{3}{10}}", note "÷ 40".
 - "student_work": if the photo shows a student's working or answer, compare it with the given working: say what is right first, then the first line where it goes wrong and why. Empty string when there is no photo or no student work.

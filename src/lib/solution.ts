@@ -67,8 +67,8 @@ export const SolutionSchema = z
 
 /*
  * The two passes (see DECISIONS.md, "Explain only on request"). The answer pass returns what a
- * parent needs to remember how the problem goes: the working with short margin notes, the answer
- * and a one-line method. The explanation pass runs only when the parent asks for it, and returns
+ * parent needs to remember how the problem goes: the working with short margin notes and the
+ * answer. The explanation pass runs only when the parent asks for it, and returns the method and
  * the longer teaching text, matched to those steps by position. Both are
  * merged into the one Solution shape above, which is what history stores and the UI renders.
  */
@@ -87,8 +87,6 @@ export const QuickProblemSchema = z
     statement: z.string(),
     steps: z.array(QuickStepSchema),
     answer: z.string(),
-    /** The short "How to solve" reminder, written last so it doesn't delay the working. */
-    method: z.string(),
   })
   .strict();
 
@@ -102,6 +100,8 @@ export const QuickSolutionSchema = z
 
 export const ProblemExplanationSchema = z
   .object({
+    /** The short "How to solve" recipe, written at the top of the paper. */
+    method: z.string(),
     /** One plain explanation per step of the answer pass, in the same order. */
     whys: z.array(z.string()),
     check: CheckSchema.nullable(),
@@ -132,7 +132,7 @@ export function quickToSolution(quick: QuickSolution): Solution {
     problems: quick.problems.map((p) => ({
       label: p.label,
       topic: p.topic,
-      method: p.method,
+      method: "",
       statement: p.statement,
       steps: p.steps.map((s) => ({ math: s.math, note: s.note, why: "" })),
       answer: p.answer,
@@ -159,6 +159,7 @@ export function mergeExplanation(solution: Solution, explanation: Explanation): 
       const whysFit = ex.whys.length === p.steps.length;
       return {
         ...p,
+        method: ex.method,
         steps: whysFit ? p.steps.map((s, j) => ({ ...s, why: ex.whys[j] ?? "" })) : p.steps,
         check: ex.check,
         student_work: ex.student_work,
@@ -186,4 +187,40 @@ export function statementRepeatsFirstStep(p: Problem): boolean {
   const squash = (t: string) => t.replace(/\s+|\\[,;! ]/g, "");
   const first = p.steps[0]?.math;
   return first !== undefined && squash(first) === squash(p.statement);
+}
+
+/**
+ * The answer pass as far as it has been written, for drawing while it streams (see
+ * partialJson.ts). Lenient on purpose: fields not yet written come back empty, and a step that
+ * doesn't have the step shape is left out rather than failing the whole picture. The finished
+ * reply is still validated strictly before anything is saved.
+ */
+export function partialSolution(raw: unknown): Solution | null {
+  const obj = (v: unknown): Record<string, unknown> | null =>
+    typeof v === "object" && v !== null && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : null;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const root = obj(raw);
+  if (!root || !Array.isArray(root["problems"])) return null;
+  const problems = root["problems"].flatMap((item) => {
+    const p = obj(item);
+    if (!p) return [];
+    const steps = Array.isArray(p["steps"])
+      ? p["steps"].flatMap((s) => {
+          const parsed = QuickStepSchema.safeParse(s);
+          return parsed.success ? [parsed.data] : [];
+        })
+      : [];
+    return [
+      {
+        label: str(p["label"]),
+        topic: str(p["topic"]),
+        statement: str(p["statement"]),
+        steps,
+        answer: str(p["answer"]),
+      },
+    ];
+  });
+  return quickToSolution({ status: "solved", message: "", problems });
 }

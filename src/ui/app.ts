@@ -24,6 +24,7 @@ import {
   type HistoryEntry,
   type KeyValueStore,
 } from "../lib/storage";
+import type { Solution } from "../lib/solution";
 import { solutionView } from "./notebook";
 import { setupCamera } from "./camera";
 import { preparePhoto, type PreparedPhoto } from "./photo";
@@ -40,7 +41,6 @@ export function startApp(store: KeyValueStore): void {
   let photo: PreparedPhoto | null = null;
   let shown: HistoryEntry | null = null;
   let abort: AbortController | null = null;
-  let timer: number | undefined;
   /**
    * Explanations in flight, by entry id. They keep running when the parent leaves the result
    * screen, and save into history when they finish.
@@ -109,16 +109,45 @@ export function startApp(store: KeyValueStore): void {
     el("settings-saved").hidden = true;
   }
 
-  function renderResult(entry: HistoryEntry, savedOk: boolean): void {
-    shown = entry;
-    el<HTMLImageElement>("result-img").src = entry.thumbnail;
+  function renderHeader(thumbnail: string, hintText: string): void {
+    el<HTMLImageElement>("result-img").src = thumbnail;
     const hint = el("result-hint");
-    hint.hidden = !entry.hint;
-    hint.textContent = entry.hint ? `You asked: ${entry.hint}` : "";
+    hint.hidden = !hintText;
+    hint.textContent = hintText ? `You asked: ${hintText}` : "";
+  }
+
+  /**
+   * The finished result. `inPlace` keeps the scroll position, for when the same screen was just
+   * showing the working as it was written; otherwise the screen opens at the top.
+   */
+  function renderResult(entry: HistoryEntry, savedOk: boolean, inPlace = false): void {
+    shown = entry;
+    renderHeader(entry.thumbnail, entry.hint);
+    const y = window.scrollY;
     el("result-body").innerHTML = solutionView(entry.solution);
     el("result-saved-warning").hidden = savedOk;
+    el("result-writing").hidden = true;
+    el("result-actions").hidden = false;
     renderExplainStatus(entry);
-    show("result");
+    if (inPlace) window.scrollTo(0, y);
+    else show("result");
+  }
+
+  /**
+   * The working while it is still being written: drawn on the result screen line by line, with
+   * the finish actions hidden and a cancel button in their place. Nothing is saved yet.
+   */
+  function renderWriting(solution: Solution, thumbnail: string, hintText: string): void {
+    if (el("view-result").hidden) {
+      shown = null;
+      renderHeader(thumbnail, hintText);
+      el("result-saved-warning").hidden = true;
+      el("explain-status").hidden = true;
+      el("result-actions").hidden = true;
+      el("result-writing").hidden = false;
+      show("result");
+    }
+    el("result-body").innerHTML = solutionView(solution);
   }
 
   /**
@@ -225,12 +254,9 @@ export function startApp(store: KeyValueStore): void {
     const settings = loadSettings(store);
     const hint = el<HTMLInputElement>("hint-input").value.trim();
     abort = new AbortController();
-    const started = Date.now();
-    el("working-status").textContent = "Reading the photo…";
-    el("working-elapsed").textContent = "0 s";
-    timer = window.setInterval(() => {
-      el("working-elapsed").textContent = `${Math.round((Date.now() - started) / 1000)} s`;
-    }, 1000);
+    const current = photo;
+    el<HTMLImageElement>("working-img").src = current.previewUrl;
+    el("working-status").textContent = "Reading the problem…";
     show("working");
     try {
       const solution = await solvePhoto({
@@ -240,8 +266,9 @@ export function startApp(store: KeyValueStore): void {
         hint,
         signal: abort.signal,
         onWriting: () => {
-          el("working-status").textContent = "Writing out the answer…";
+          el("working-status").textContent = "Working it out…";
         },
+        onPartial: (partial) => renderWriting(partial, current.thumbnail, hint),
       });
       const entry = makeSolutionRecord({
         hint,
@@ -252,13 +279,12 @@ export function startApp(store: KeyValueStore): void {
       });
       lastPhoto = { id: entry.id, base64: photo.base64 };
       const savedOk = addToHistory(store, entry);
-      renderResult(entry, savedOk);
+      renderResult(entry, savedOk, !el("view-result").hidden);
     } catch (err) {
       const appErr = err instanceof AppError ? err : new AppError("UNKNOWN", err);
       show("preview");
       if (appErr.code !== "CANCELLED") showPreviewError(appErr);
     } finally {
-      window.clearInterval(timer);
       abort = null;
     }
   }
@@ -297,6 +323,7 @@ export function startApp(store: KeyValueStore): void {
     else show("home");
   });
   el("cancel-btn").addEventListener("click", () => abort?.abort());
+  el("writing-cancel").addEventListener("click", () => abort?.abort());
   el("delete-btn").addEventListener("click", () => {
     if (shown) {
       explaining.get(shown.id)?.abort();

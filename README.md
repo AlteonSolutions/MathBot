@@ -38,10 +38,12 @@ the gate (`docs/hosting.md`).
    photo is sent whole. `src/ui/photo.ts` scales the photo to 2048 px on the long edge as JPEG.
 2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key.
    The **answer pass** (Claude Haiku 5.5 by default, low effort) returns the working with short
-   red margin notes, the answer, and a one-line "How to solve" reminder. That is the whole result
-   screen: the answer is boxed on the last line of the paper. The **explanation pass** (same
-   model, medium effort) runs only when the parent taps "Explain each step", and adds a why per
-   line, a check, student-work feedback and a tip; `mergeExplanation` in `src/lib/solution.ts`
+   red margin notes and the answer. It streams, and `src/lib/partialJson.ts` reads each finished
+   line out of the half-written reply so the paper fills in line by line. That is the whole
+   result screen: the answer is boxed on the last line of the paper. The **explanation pass**
+   (same model, medium effort) runs only when the parent taps "Explain each step", and adds a
+   "How to solve" line at the top of the paper, a why per line, a check, student-work feedback
+   and a tip; `mergeExplanation` in `src/lib/solution.ts`
    matches them to the lines. Both replies are constrained to JSON schemas in
    `src/lib/solution.ts`, and the prompts are in `src/lib/prompt.ts`. On Opus and Sonnet, the
    API's server-side fallback re-runs a declined request on another model.
