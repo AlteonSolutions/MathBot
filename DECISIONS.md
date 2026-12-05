@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-05 – Show only the working; explain only on request
+
+**Context.** After answer-first solving went live, the user compared it with Claude chat's version of the same problem: just the notebook paper, red cancel marks and margin notes, and the answer boxed on the paper. The app was mostly used to remind a parent how a problem goes, not to teach the child, so the separate answer box, the whys under every line and the automatic second request were more than was wanted.
+**Decision.** The result screen is a one-line "How to solve", then the paper: the working with its red margin notes, and the answer boxed on the last line (added as a boxed line if a reply leaves it out). The separate answer box is gone, and the problem card is hidden when it only repeats the first line of working. The method now comes from the answer pass. The explanation pass (whys, check, student-work feedback, tip) runs only when the parent taps "Explain each step". The Settings switch for whys under each step went away; settings saved with it still load.
+**Rejected.** Keeping the automatic second request but hiding its text: it would spend money and API time on explanations that are mostly never read.
+**Consequence.** Most solves are one request. Feedback on the child's own working now appears only after "Explain each step". Supersedes: 2026-12-04 "Answer first with the fastest model, explain second" (the automatic explanation pass and the answer box; the fast model and two-pass shapes stand).
+
 ### 2026-12-04 – Answer first with the fastest model, explain second
 
 **Context.** On a real phone a solve took far longer than snapping a photo into Claude chat. One request did everything (Opus 5.5 at high effort writing the working, a why per line, a method, a check, student feedback and a tip), and nothing showed until all of it was written. The user asked for the fastest model and for the answer first, with the longer explanation generated after.

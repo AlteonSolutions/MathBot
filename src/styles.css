@@ -234,11 +234,6 @@ input[type="password"]:focus-visible {
   margin-bottom: 0;
 }
 
-.callout.method {
-  border-left-color: #3c8d5a;
-  background: #f3faf5;
-}
-
 .callout.work {
   border-left-color: #d4a017;
 }
@@ -772,7 +767,8 @@ input[type="password"]:focus-visible {
   margin: 0;
 }
 
-/* Whether the explanations are on their way. Quiet: the answer below is what matters. */
+/* Below the paper: the button for the deeper explanation, or its progress. Quiet, because most
+   of the time the paper is all the parent needs. */
 .explain-status {
   display: flex;
   align-items: center;
@@ -780,6 +776,10 @@ input[type="password"]:focus-visible {
   gap: 8px 12px;
   color: var(--muted);
   font-size: var(--t-small);
+}
+
+.explain-status > .btn:only-child {
+  width: 100%;
 }
 
 .mini-spinner {
@@ -882,25 +882,10 @@ input[type="password"]:focus-visible {
   line-height: 1.6;
 }
 
-.final {
+/* The one-line reminder of how this kind of problem goes, above the paper. */
+.method {
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  border: 2px solid var(--graphite);
-  border-radius: 12px;
-  background: #fff;
-}
-
-.final-label {
-  font-weight: 600;
-}
-
-.final-math {
-  font-family: "Patrick Hand", cursive;
-  font-size: var(--t-title);
+  font-size: var(--t-body);
 }
 
 /* ---------- Notebook paper ---------- */

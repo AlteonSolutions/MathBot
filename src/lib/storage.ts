@@ -38,7 +38,6 @@ export const SettingsSchema = z
   .object({
     api_key: z.string(),
     model: ModelSchema,
-    show_why: z.boolean(),
   })
   .strict();
 export type Settings = z.infer<typeof SettingsSchema>;
@@ -47,7 +46,6 @@ export const DEFAULT_SETTINGS: Settings = {
   api_key: "",
   // The fastest model: the parent is waiting at the table (DECISIONS.md, "Answer first").
   model: "claude-haiku-5-5",
-  show_why: true,
 };
 
 /**
@@ -89,8 +87,8 @@ export const HistoryEntrySchema = z
     model: z.string(),
     solution: SolutionSchema,
     /**
-     * False until the explanation pass has been merged into `solution`. A solution without its
-     * explanations is shown as such, with a button to write them, never as if complete.
+     * Whether the deeper explanation (asked for with the "Explain each step" button) has been
+     * merged into `solution`. False is the normal state: most solutions are never explained.
      */
     explained: z.boolean(),
   })
@@ -106,15 +104,20 @@ function readJson(store: KeyValueStore, key: string): unknown {
   }
 }
 
-const SettingsV1Schema = z.object({ api_key: z.string(), show_why: z.boolean() });
+/**
+ * Saved settings are read with unknown fields dropped rather than rejected: builds before
+ * 2026-12-05 also stored `show_why`, the switch for explanations under each step, which went away
+ * when explanations became something the parent asks for. Rejecting the old value would lose the
+ * saved API key.
+ */
+const StoredSettingsSchema = z.object({ api_key: z.string(), model: ModelSchema });
+const SettingsV1Schema = z.object({ api_key: z.string() });
 
 export function loadSettings(store: KeyValueStore): Settings {
-  const parsed = SettingsSchema.safeParse(readJson(store, KEYS.settings));
-  if (parsed.success) return parsed.data;
+  const parsed = StoredSettingsSchema.safeParse(readJson(store, KEYS.settings));
+  if (parsed.success) return { api_key: parsed.data.api_key, model: parsed.data.model };
   const v1 = SettingsV1Schema.safeParse(readJson(store, KEYS.settingsV1));
-  if (v1.success) {
-    return { ...DEFAULT_SETTINGS, api_key: v1.data.api_key, show_why: v1.data.show_why };
-  }
+  if (v1.success) return { ...DEFAULT_SETTINGS, api_key: v1.data.api_key };
   return { ...DEFAULT_SETTINGS };
 }
 

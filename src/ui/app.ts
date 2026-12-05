@@ -1,6 +1,6 @@
 /*
- * Screen flow: home → preview → working → result, plus settings. The result screen opens on the
- * answer and fills in the explanations when the second pass finishes. Plain DOM, no framework: five
+ * Screen flow: home → preview → working → result, plus settings. The result screen shows the
+ * working and answer; the deeper explanation is fetched only when the parent taps for it. Plain DOM, no framework: five
  * screens and one async call do not need one, and fewer dependencies keep the installed app small
  * and working offline.
  *
@@ -42,8 +42,8 @@ export function startApp(store: KeyValueStore): void {
   let abort: AbortController | null = null;
   let timer: number | undefined;
   /**
-   * Explanation passes in flight, by entry id. They keep running when the parent leaves the
-   * result screen, and save into history when they finish.
+   * Explanations in flight, by entry id. They keep running when the parent leaves the result
+   * screen, and save into history when they finish.
    */
   const explaining = new Map<string, AbortController>();
   /** The last explanation failure per entry id, shown with a button to try again. */
@@ -106,7 +106,6 @@ export function startApp(store: KeyValueStore): void {
     for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="model"]')) {
       radio.checked = radio.value === s.model;
     }
-    el<HTMLInputElement>("why-toggle").checked = s.show_why;
     el("settings-saved").hidden = true;
   }
 
@@ -116,35 +115,37 @@ export function startApp(store: KeyValueStore): void {
     const hint = el("result-hint");
     hint.hidden = !entry.hint;
     hint.textContent = entry.hint ? `You asked: ${entry.hint}` : "";
-    el("result-body").innerHTML = solutionView(entry.solution, loadSettings(store).show_why);
+    el("result-body").innerHTML = solutionView(entry.solution);
     el("result-saved-warning").hidden = savedOk;
     renderExplainStatus(entry);
     show("result");
   }
 
-  /** The line above the solution that says whether its explanations are coming, failed or missing. */
+  /**
+   * Below the paper: the button that asks for the deeper explanation, its progress, or why it
+   * failed. Gone once the explanation is on the page, or when there was nothing to solve.
+   */
   function renderExplainStatus(entry: HistoryEntry): void {
     const box = el("explain-status");
-    box.classList.toggle("running", explaining.has(entry.id));
-    if (entry.explained) {
+    if (entry.explained || entry.solution.status !== "solved") {
       box.hidden = true;
       box.innerHTML = "";
     } else if (explaining.has(entry.id)) {
       box.hidden = false;
-      box.innerHTML = `<span class="mini-spinner" aria-hidden="true"></span><span>Writing the explanations for each step…</span>`;
+      box.innerHTML = `<span class="mini-spinner" aria-hidden="true"></span><span>Writing the explanation…</span>`;
     } else {
       const failed = explainFailed.get(entry.id);
       box.hidden = false;
       box.innerHTML = failed
-        ? `<span>The explanations couldn't be written. ${escapeHtml(failed)}</span><button class="btn small" type="button" data-explain>Try again</button>`
-        : `<span>This solution has the working but no explanations yet.</span><button class="btn small" type="button" data-explain>Write the explanations</button>`;
+        ? `<span>The explanation couldn't be written. ${escapeHtml(failed)}</span><button class="btn small" type="button" data-explain>Try again</button>`
+        : `<button class="btn" type="button" data-explain>Explain each step</button>`;
     }
   }
 
   /**
-   * The second pass. Runs in the background: the answer is already on screen and saved. When it
-   * finishes, the saved entry is updated and, if the parent is still looking at it, redrawn
-   * where they are on the page.
+   * The deeper explanation, written only when the parent taps for it. It keeps running if they
+   * leave the screen; when it finishes, the saved entry is updated and, if the parent is still
+   * looking at it, redrawn where they are on the page.
    */
   async function startExplaining(entry: HistoryEntry): Promise<void> {
     if (explaining.has(entry.id) || entry.explained) return;
@@ -167,7 +168,7 @@ export function startApp(store: KeyValueStore): void {
       if (shown?.id === entry.id) {
         shown = done;
         const y = window.scrollY;
-        el("result-body").innerHTML = solutionView(solution, settings.show_why);
+        el("result-body").innerHTML = solutionView(solution);
         window.scrollTo(0, y);
       }
     } catch (err) {
@@ -247,13 +248,11 @@ export function startApp(store: KeyValueStore): void {
         thumbnail: photo.thumbnail,
         model: settings.model,
         solution,
-        // An unreadable photo has nothing to explain.
-        explained: solution.status !== "solved",
+        explained: false,
       });
       lastPhoto = { id: entry.id, base64: photo.base64 };
       const savedOk = addToHistory(store, entry);
       renderResult(entry, savedOk);
-      void startExplaining(entry);
     } catch (err) {
       const appErr = err instanceof AppError ? err : new AppError("UNKNOWN", err);
       show("preview");
@@ -321,7 +320,6 @@ export function startApp(store: KeyValueStore): void {
       saveSettings(store, {
         api_key: apiKey,
         model: model.success ? model.data : DEFAULT_SETTINGS.model,
-        show_why: el<HTMLInputElement>("why-toggle").checked,
       });
       el("settings-saved").textContent = "Settings saved.";
       el("key-status").textContent = keyStatus(apiKey);

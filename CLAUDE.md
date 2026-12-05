@@ -103,3 +103,5 @@ worked, step-by-step solution in a teacher's notebook style, with a plain reason
 ## Pinned preferences
 
 - (2026-12-04) No em dashes in UI copy or newly written docs and comments; use en dashes.
+- (2026-12-05) Ship without asking: once `pnpm run gate` passes and the work is pushed, open a
+  pull request to `main` and merge it as soon as its CI checks pass. Merging deploys the app.

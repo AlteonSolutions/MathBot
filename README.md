@@ -36,20 +36,21 @@ the gate (`docs/hosting.md`).
    parent taps; the rules are in `src/lib/cameraFocus.ts`. Where the browser won't open the
    camera (no HTTPS, permission off), the phone's own camera app is offered instead. A gallery
    photo is sent whole. `src/ui/photo.ts` scales the photo to 2048 px on the long edge as JPEG.
-2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key,
-   in two passes. The **answer pass** (Claude Haiku 5.5 by default, low effort) returns only the
-   working with short margin notes and the answer, and the result screen opens on it. The
-   **explanation pass** (same model, medium effort) then runs in the background and adds "How to
-   solve", a why per line, the check, student-work feedback and a tip; `mergeExplanation` in
-   `src/lib/solution.ts` matches them to the lines. Both replies are constrained to JSON schemas
-   in `src/lib/solution.ts`, and the prompts are in `src/lib/prompt.ts`. On Opus and Sonnet, the
+2. `src/lib/solve.ts` sends it straight from the browser to the Claude API with the user's key.
+   The **answer pass** (Claude Haiku 5.5 by default, low effort) returns the working with short
+   red margin notes, the answer, and a one-line "How to solve" reminder. That is the whole result
+   screen: the answer is boxed on the last line of the paper. The **explanation pass** (same
+   model, medium effort) runs only when the parent taps "Explain each step", and adds a why per
+   line, a check, student-work feedback and a tip; `mergeExplanation` in `src/lib/solution.ts`
+   matches them to the lines. Both replies are constrained to JSON schemas in
+   `src/lib/solution.ts`, and the prompts are in `src/lib/prompt.ts`. On Opus and Sonnet, the
    API's server-side fallback re-runs a declined request on another model.
 3. Math in the reply is a small LaTeX subset (`\frac`, `\cancelto`, `\boxed`, `^`, `\sqrt`, …).
    `src/lib/mathMarkup.ts` parses it and `src/lib/renderMath.ts` draws it as handwriting on ruled
    paper. KaTeX was rejected because it draws in typeset fonts.
 4. The solution and a thumbnail go into the last 20 entries of "Recent", in localStorage on the
-   device, as soon as the answer arrives; the entry is updated when the explanations do. One
-   whose explanations never arrived is marked as such and offers a button to write them.
+   device, as soon as the answer arrives, and are updated if the parent later asks for the
+   explanation.
 
 There is no server. The service worker caches the app so it opens offline; solving needs a
 connection.

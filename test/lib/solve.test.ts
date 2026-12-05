@@ -15,7 +15,14 @@ const QUICK = {
   status: "solved",
   message: "",
   problems: [
-    { label: "#1", topic: "T", statement: "1+1", steps: [{ math: "= 2", note: "" }], answer: "2" },
+    {
+      label: "#1",
+      topic: "T",
+      statement: "1+1",
+      steps: [{ math: "= 2", note: "" }],
+      answer: "2",
+      method: "",
+    },
   ],
 };
 
@@ -101,6 +108,14 @@ describe("interpretMessage", () => {
   });
 
   // The answer pass must not carry the explanation fields: they are what made it slow.
+  it("accepts a well-formed answer-pass reply", () => {
+    const out = interpretAnswer({
+      stop_reason: "end_turn",
+      content: [text(JSON.stringify(QUICK))],
+    });
+    expect(out.problems[0]?.answer).toBe("2");
+  });
+
   it("rejects an answer-pass reply that includes explanations", () => {
     const withWhy = {
       ...QUICK,
