@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   mergeExplanation,
-  partialSolution,
   quickToSolution,
   statementRepeatsFirstStep,
   workingWithAnswer,
@@ -116,27 +115,5 @@ describe("statementRepeatsFirstStep", () => {
   it("keeps a word problem, whose first line is different", () => {
     const p = quickToSolution(QUICK).problems[1]!;
     expect(statementRepeatsFirstStep({ ...p, statement: "\\text{Find the area}" })).toBe(false);
-  });
-});
-
-describe("partialSolution", () => {
-  it("draws what has been written, with the rest empty", () => {
-    const s = partialSolution({
-      status: "solved",
-      problems: [{ label: "#1", steps: [{ math: "a", note: "" }] }],
-    });
-    expect(s?.problems[0]?.steps.map((st) => st.math)).toEqual(["a"]);
-    expect(s?.problems[0]?.answer).toBe("");
-    expect(s?.problems[0]?.topic).toBe("");
-  });
-
-  it("leaves out a step that isn't the step shape instead of failing", () => {
-    const s = partialSolution({ problems: [{ steps: [{ math: "a", note: "" }, { math: 1 }] }] });
-    expect(s?.problems[0]?.steps.length).toBe(1);
-  });
-
-  it("returns nothing for something that isn't a reply", () => {
-    expect(partialSolution(null)).toBeNull();
-    expect(partialSolution({ status: "solved" })).toBeNull();
   });
 });

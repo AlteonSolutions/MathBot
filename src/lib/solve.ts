@@ -16,13 +16,11 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { z } from "zod";
 import { AppError } from "./errors";
-import { completedPrefix } from "./partialJson";
 import { ANSWER_PROMPT, EXPLAIN_PROMPT, answerInstruction, explainInstruction } from "./prompt";
 import {
   ExplanationSchema,
   QuickSolutionSchema,
   mergeExplanation,
-  partialSolution,
   quickToSolution,
   type QuickSolution,
   type Solution,
@@ -66,11 +64,6 @@ export interface SolveInput {
   signal?: AbortSignal;
   /** Called once when the model starts writing its answer (after thinking). */
   onWriting?: () => void;
-  /**
-   * Called with the working so far each time another line is finished, so the paper can be
-   * drawn while the reply streams. Unvalidated beyond its shape: only for display.
-   */
-  onPartial?: (solution: Solution) => void;
 }
 
 export function buildAnswerRequest(input: Pick<SolveInput, "model" | "imageBase64" | "hint">) {
@@ -219,19 +212,15 @@ async function run(
   request: Parameters<Anthropic["beta"]["messages"]["stream"]>[0],
   signal: AbortSignal | undefined,
   onWriting?: () => void,
-  onText?: (snapshot: string) => void,
 ): Promise<BetaMessage> {
   try {
     const stream = client(apiKey).beta.messages.stream(request, signal ? { signal } : {});
     let announced = false;
-    // The snapshot is the current text block so far. After a fallback the new model starts a new
-    // block, so the declined model's text never reaches onText.
-    stream.on("text", (_delta, snapshot) => {
+    stream.on("text", () => {
       if (!announced) {
         announced = true;
         onWriting?.();
       }
-      onText?.(snapshot);
     });
     return await stream.finalMessage();
   } catch (err) {
@@ -243,24 +232,12 @@ async function run(
 
 /** The answer pass: the working and the answer, with the explanation fields still empty. */
 export async function solvePhoto(input: SolveInput): Promise<Solution> {
-  let linesShown = 0;
-  const onText = input.onPartial
-    ? (snapshot: string) => {
-        const partial = partialSolution(completedPrefix(snapshot));
-        const lines = partial?.problems.reduce((n, p) => n + p.steps.length, 0) ?? 0;
-        if (partial && lines > linesShown) {
-          linesShown = lines;
-          input.onPartial?.(partial);
-        }
-      }
-    : undefined;
   const message = await run(
     "solve",
     input.apiKey,
     buildAnswerRequest(input),
     input.signal,
     input.onWriting,
-    onText,
   );
   try {
     return quickToSolution(interpretAnswer(message));

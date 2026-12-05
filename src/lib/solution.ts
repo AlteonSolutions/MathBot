@@ -188,39 +188,3 @@ export function statementRepeatsFirstStep(p: Problem): boolean {
   const first = p.steps[0]?.math;
   return first !== undefined && squash(first) === squash(p.statement);
 }
-
-/**
- * The answer pass as far as it has been written, for drawing while it streams (see
- * partialJson.ts). Lenient on purpose: fields not yet written come back empty, and a step that
- * doesn't have the step shape is left out rather than failing the whole picture. The finished
- * reply is still validated strictly before anything is saved.
- */
-export function partialSolution(raw: unknown): Solution | null {
-  const obj = (v: unknown): Record<string, unknown> | null =>
-    typeof v === "object" && v !== null && !Array.isArray(v)
-      ? (v as Record<string, unknown>)
-      : null;
-  const str = (v: unknown) => (typeof v === "string" ? v : "");
-  const root = obj(raw);
-  if (!root || !Array.isArray(root["problems"])) return null;
-  const problems = root["problems"].flatMap((item) => {
-    const p = obj(item);
-    if (!p) return [];
-    const steps = Array.isArray(p["steps"])
-      ? p["steps"].flatMap((s) => {
-          const parsed = QuickStepSchema.safeParse(s);
-          return parsed.success ? [parsed.data] : [];
-        })
-      : [];
-    return [
-      {
-        label: str(p["label"]),
-        topic: str(p["topic"]),
-        statement: str(p["statement"]),
-        steps,
-        answer: str(p["answer"]),
-      },
-    ];
-  });
-  return quickToSolution({ status: "solved", message: "", problems });
-}
