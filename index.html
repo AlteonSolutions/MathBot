@@ -99,7 +99,6 @@
         <div class="spinner" aria-hidden="true"></div>
         <p id="working-status" class="working-status">Reading the photo…</p>
         <p id="working-elapsed" class="muted">0 s</p>
-        <p class="muted">The answer comes first. The explanations follow on the next screen.</p>
         <button id="cancel-btn" class="btn" type="button">Cancel</button>
       </section>
 
@@ -109,8 +108,8 @@
           <img id="result-img" class="preview" alt="The photo that was solved" />
         </details>
         <p id="result-hint" class="muted" hidden></p>
-        <div id="explain-status" class="explain-status" role="status" hidden></div>
         <div id="result-body"></div>
+        <div id="explain-status" class="explain-status" role="status" hidden></div>
         <p id="result-saved-warning" class="muted" hidden>
           This solution couldn't be saved to Recent because the phone's storage for this app is
           full.
@@ -170,14 +169,6 @@
             </span>
           </label>
         </fieldset>
-
-        <section class="setting">
-          <h2>Explanations</h2>
-          <label class="switch-row">
-            <span>Show why under each step</span>
-            <input id="why-toggle" class="switch" type="checkbox" role="switch" />
-          </label>
-        </section>
 
         <div class="settings-actions">
           <button id="settings-save" class="btn primary" type="button">Save settings</button>

@@ -15,18 +15,19 @@ _Last updated 2026-12-04._
 - Several problems in one photo are solved separately, in page order, with a cut line between them.
 - Unreadable or non-math photos get a message saying what to retake instead of a made-up answer.
 - Recent: the last 20 solutions with thumbnails, on the device.
-- Answer first: the result opens on the answer and working from a fast pass, and the explanations
-  fill in from a second pass a little later (with a retry button if that pass fails).
-- Settings: API key, model (Haiku 5.5 by default, Sonnet 5.5 or Opus 5.5), explanations on or off.
+- A simple result: a one-line "How to solve", then the working on notebook paper with red margin
+  notes and the answer boxed on the last line. "Explain each step" fetches the whys, a check,
+  student-work feedback and a tip only when tapped (with a retry if it fails).
+- Settings: API key and model (Haiku 5.5 by default, Sonnet 5.5 or Opus 5.5).
 - Installable PWA build with offline app shell.
-- Gate: 72 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
+- Gate: 78 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
   against a stubbed API in a phone-sized browser was run by hand on 2026-12-04.
 
 ## Not done
 
 - **The fixes from the first real-phone use are not yet re-tried on a phone.** The app is live at
   https://alteonsolutions.github.io/MathBot/ (deployed from `main` by CI). On the first try a
-  solve was slow and the camera wouldn't focus. Answer-first solving and the focus changes
+  solve was slow and the camera wouldn't focus. The fast model, the simpler result and the focus changes
   address those, but were checked only against a stubbed API and a simulated camera; real
   phones differ in what focus control they offer a web page.
 - **Not tried against the real API with real worksheet photos.** All checks so far used a stubbed

@@ -54,11 +54,18 @@ describe("settings", () => {
       "mathbot.settings.v1",
       JSON.stringify({ api_key: "sk-old", model: "claude-opus-5-5", show_why: false }),
     );
-    expect(loadSettings(store)).toEqual({
-      api_key: "sk-old",
-      model: "claude-haiku-5-5",
-      show_why: false,
-    });
+    expect(loadSettings(store)).toEqual({ api_key: "sk-old", model: "claude-haiku-5-5" });
+  });
+
+  // The explanations switch went away on 2026-12-05. Settings saved with it must still load,
+  // or the parent's saved key would be lost.
+  it("reads settings saved with the old explanations switch", () => {
+    const store = memoryStore();
+    store.data.set(
+      "mathbot.settings.v2",
+      JSON.stringify({ api_key: "sk-k", model: "claude-sonnet-5-5", show_why: true }),
+    );
+    expect(loadSettings(store)).toEqual({ api_key: "sk-k", model: "claude-sonnet-5-5" });
   });
 
   it("prefers v2 settings over v1", () => {
@@ -67,14 +74,14 @@ describe("settings", () => {
       "mathbot.settings.v1",
       JSON.stringify({ api_key: "sk-old", model: "claude-opus-5-5", show_why: true }),
     );
-    const s = { api_key: "sk-new", model: "claude-opus-5-5" as const, show_why: true };
+    const s = { api_key: "sk-new", model: "claude-opus-5-5" as const };
     saveSettings(store, s);
     expect(loadSettings(store)).toEqual(s);
   });
 
   it("round-trips", () => {
     const store = memoryStore();
-    const s = { api_key: "k", model: "claude-sonnet-5-5" as const, show_why: false };
+    const s = { api_key: "k", model: "claude-sonnet-5-5" as const };
     saveSettings(store, s);
     expect(loadSettings(store)).toEqual(s);
   });

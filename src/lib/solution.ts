@@ -66,9 +66,10 @@ export const SolutionSchema = z
   .strict();
 
 /*
- * The two passes (see DECISIONS.md, "Answer first, explain second"). The answer pass returns only
- * what gets the parent to the answer: the working with short margin notes. The explanation pass
- * then returns everything written for the parent, matched to those steps by position. Both are
+ * The two passes (see DECISIONS.md, "Explain only on request"). The answer pass returns what a
+ * parent needs to remember how the problem goes: the working with short margin notes, the answer
+ * and a one-line method. The explanation pass runs only when the parent asks for it, and returns
+ * the longer teaching text, matched to those steps by position. Both are
  * merged into the one Solution shape above, which is what history stores and the UI renders.
  */
 
@@ -86,6 +87,8 @@ export const QuickProblemSchema = z
     statement: z.string(),
     steps: z.array(QuickStepSchema),
     answer: z.string(),
+    /** The short "How to solve" reminder, written last so it doesn't delay the working. */
+    method: z.string(),
   })
   .strict();
 
@@ -99,7 +102,6 @@ export const QuickSolutionSchema = z
 
 export const ProblemExplanationSchema = z
   .object({
-    method: z.string(),
     /** One plain explanation per step of the answer pass, in the same order. */
     whys: z.array(z.string()),
     check: CheckSchema.nullable(),
@@ -130,7 +132,7 @@ export function quickToSolution(quick: QuickSolution): Solution {
     problems: quick.problems.map((p) => ({
       label: p.label,
       topic: p.topic,
-      method: "",
+      method: p.method,
       statement: p.statement,
       steps: p.steps.map((s) => ({ math: s.math, note: s.note, why: "" })),
       answer: p.answer,
@@ -157,7 +159,6 @@ export function mergeExplanation(solution: Solution, explanation: Explanation): 
       const whysFit = ex.whys.length === p.steps.length;
       return {
         ...p,
-        method: ex.method,
         steps: whysFit ? p.steps.map((s, j) => ({ ...s, why: ex.whys[j] ?? "" })) : p.steps,
         check: ex.check,
         student_work: ex.student_work,
@@ -165,4 +166,24 @@ export function mergeExplanation(solution: Solution, explanation: Explanation): 
       };
     }),
   };
+}
+
+/**
+ * The lines to draw on the paper. The answer is shown boxed in red on the last line, not in a
+ * separate box. The prompt asks for that, but if a reply leaves the box out, the answer is added
+ * as a boxed last line so it is never missing from the page.
+ */
+export function workingWithAnswer(p: Problem): Step[] {
+  if (p.steps.some((s) => s.math.includes("\\boxed")) || !p.answer.trim()) return p.steps;
+  return [...p.steps, { math: `= \\boxed{${p.answer}}`, note: "", why: "" }];
+}
+
+/**
+ * Whether the printed problem is just the first line of working again, as with a bare fraction
+ * problem. Then the card above the paper says nothing new and is left out. Word problems keep it.
+ */
+export function statementRepeatsFirstStep(p: Problem): boolean {
+  const squash = (t: string) => t.replace(/\s+|\\[,;! ]/g, "");
+  const first = p.steps[0]?.math;
+  return first !== undefined && squash(first) === squash(p.statement);
 }
