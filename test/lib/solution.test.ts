@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   mergeExplanation,
+  partialSolution,
   quickToSolution,
   statementRepeatsFirstStep,
   workingWithAnswer,
@@ -22,7 +23,6 @@ const QUICK: QuickSolution = {
         { math: "= \\boxed{\\frac{1}{3}}", note: "2 & 2 ÷ 2" },
       ],
       answer: "\\frac{1}{3}",
-      method: "Cancel, then multiply across.",
     },
     {
       label: "#2",
@@ -30,13 +30,13 @@ const QUICK: QuickSolution = {
       statement: "A = 3 \\times 4",
       steps: [{ math: "A = \\boxed{12}", note: "" }],
       answer: "12",
-      method: "",
     },
   ],
 };
 
 const explanationFor = (whys: string[][]): Explanation => ({
   problems: whys.map((w, i) => ({
+    method: `method ${i}`,
     whys: w,
     check: null,
     student_work: "",
@@ -45,11 +45,11 @@ const explanationFor = (whys: string[][]): Explanation => ({
 });
 
 describe("quickToSolution", () => {
-  it("keeps the working and method, and leaves every explanation empty", () => {
+  it("keeps the working and leaves every explanation empty", () => {
     const s = quickToSolution(QUICK);
     expect(SolutionSchema.safeParse(s).success).toBe(true);
     expect(s.problems[0]?.steps.map((st) => st.why)).toEqual(["", ""]);
-    expect(s.problems[0]?.method).toBe("Cancel, then multiply across.");
+    expect(s.problems[0]?.method).toBe("");
     expect(s.problems[0]?.parent_tip).toBe("");
     expect(s.problems[0]?.steps[1]?.note).toBe("2 & 2 ÷ 2");
   });
@@ -59,6 +59,7 @@ describe("mergeExplanation", () => {
   it("puts each why under its own line", () => {
     const s = mergeExplanation(quickToSolution(QUICK), explanationFor([["a", "b"], ["c"]]));
     expect(s.problems[0]?.steps.map((st) => st.why)).toEqual(["a", "b"]);
+    expect(s.problems[0]?.method).toBe("method 0");
     expect(s.problems[1]?.steps.map((st) => st.why)).toEqual(["c"]);
     expect(s.problems[1]?.parent_tip).toBe("tip 1");
   });
@@ -115,5 +116,27 @@ describe("statementRepeatsFirstStep", () => {
   it("keeps a word problem, whose first line is different", () => {
     const p = quickToSolution(QUICK).problems[1]!;
     expect(statementRepeatsFirstStep({ ...p, statement: "\\text{Find the area}" })).toBe(false);
+  });
+});
+
+describe("partialSolution", () => {
+  it("draws what has been written, with the rest empty", () => {
+    const s = partialSolution({
+      status: "solved",
+      problems: [{ label: "#1", steps: [{ math: "a", note: "" }] }],
+    });
+    expect(s?.problems[0]?.steps.map((st) => st.math)).toEqual(["a"]);
+    expect(s?.problems[0]?.answer).toBe("");
+    expect(s?.problems[0]?.topic).toBe("");
+  });
+
+  it("leaves out a step that isn't the step shape instead of failing", () => {
+    const s = partialSolution({ problems: [{ steps: [{ math: "a", note: "" }, { math: 1 }] }] });
+    expect(s?.problems[0]?.steps.length).toBe(1);
+  });
+
+  it("returns nothing for something that isn't a reply", () => {
+    expect(partialSolution(null)).toBeNull();
+    expect(partialSolution({ status: "solved" })).toBeNull();
   });
 });

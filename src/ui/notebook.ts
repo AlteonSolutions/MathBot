@@ -1,8 +1,8 @@
 /*
  * Builds the notebook-paper view of a solution as an HTML string. It is kept to what a parent
- * needs as a reminder: a one-line method, then the working on paper with red margin notes and the
- * answer boxed on the last line. The whys, the check and the tips appear only once the parent has
- * asked for the deeper explanation. Math layout lives in
+ * needs as a reminder: the working on paper with red margin notes and the answer boxed on the last
+ * line. The method (at the top of the paper), the whys, the check and the tips appear only once
+ * the parent has asked for the deeper explanation. Math layout lives in
  * lib/renderMath.ts; this file only arranges steps, notes and callouts on the page. Every piece
  * of model text is escaped or rendered through renderMath, which escapes.
  */
@@ -36,8 +36,9 @@ function problemView(p: Problem): string {
   const statement = statementRepeatsFirstStep(p)
     ? ""
     : `<div class="statement">${renderMath(p.statement).html}</div>`;
+  // Written at the top of the paper, the way a teacher notes the method before the working.
   const method = p.method.trim()
-    ? `<p class="method"><strong>How to solve:</strong> ${escapeHtml(p.method)}</p>`
+    ? `<div class="pp-method">How to solve: ${escapeHtml(p.method)}</div>`
     : "";
   const steps = workingWithAnswer(p).map(stepRow).join("");
   const check = p.check
@@ -48,8 +49,7 @@ function problemView(p: Problem): string {
     <section class="problem">
       ${label || topic ? `<h2>${label}${topic}</h2>` : ""}
       ${statement}
-      ${method}
-      <div class="pp">${steps}${check}</div>
+      <div class="pp">${method}${steps}${check}</div>
       ${callout("work", "Your student's work", p.student_work)}
       ${callout("tip", "Tip for explaining it", p.parent_tip)}
     </section>`;

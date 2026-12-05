@@ -21,7 +21,6 @@ const QUICK = {
       statement: "1+1",
       steps: [{ math: "= 2", note: "" }],
       answer: "2",
-      method: "",
     },
   ],
 };

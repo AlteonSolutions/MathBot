@@ -15,12 +15,14 @@ _Last updated 2026-12-04._
 - Several problems in one photo are solved separately, in page order, with a cut line between them.
 - Unreadable or non-math photos get a message saying what to retake instead of a made-up answer.
 - Recent: the last 20 solutions with thumbnails, on the device.
-- A simple result: a one-line "How to solve", then the working on notebook paper with red margin
-  notes and the answer boxed on the last line. "Explain each step" fetches the whys, a check,
-  student-work feedback and a tip only when tapped (with a retry if it fails).
+- While solving, the photo is shown with a scan line, then the working is drawn on the paper
+  line by line as it is written.
+- A simple result: the working on notebook paper with red margin notes and the answer boxed on
+  the last line. "Explain each step" fetches a "How to solve" line for the top of the paper, the
+  whys, a check, student-work feedback and a tip only when tapped (with a retry if it fails).
 - Settings: API key and model (Haiku 5.5 by default, Sonnet 5.5 or Opus 5.5).
 - Installable PWA build with offline app shell.
-- Gate: 78 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
+- Gate: 87 unit tests on the parser, renderer, reply handling and storage; an end-to-end check
   against a stubbed API in a phone-sized browser was run by hand on 2026-12-04.
 
 ## Not done

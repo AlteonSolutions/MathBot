@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-05 – Draw the working as it streams; move "How to solve" into the explanation
+
+**Context.** The wait still felt long: an empty page with a spinner and a seconds counter until the whole reply had arrived. The user also wanted "How to solve" to be part of the deeper explanation, written on the paper rather than in its own box.
+**Decision.** The waiting screen shows the parent's own photo with a line sweeping over it ("Reading the problem…"), and no seconds counter. As soon as the first line of working is finished, the result screen opens and the paper fills in line by line: `completedPrefix` in `src/lib/partialJson.ts` cuts the half-written reply after the last finished object and closes it, and `partialSolution` reads it leniently, for display only. The finished reply is still validated strictly before it is saved. "How to solve" is now written by the explanation pass and drawn as the first line on the paper.
+**Rejected.** A general partial-JSON library: a 40-line scanner that keeps only whole objects covers this one shape and is tested at every cut point. Keeping the elapsed-seconds counter: counting up made the wait feel longer. (The 2026-12-04 rejection of streaming was about one long reply that ended with the answer; the answer pass is short and draws the answer last line, so streaming now shows it as soon as it is written.)
+**Consequence.** The paper can redraw several times during a solve. The method costs nothing unless "Explain each step" is tapped. Supersedes: the method placement in 2026-12-05 "Show only the working; explain only on request".
+
 ### 2026-12-05 – Show only the working; explain only on request
 
 **Context.** After answer-first solving went live, the user compared it with Claude chat's version of the same problem: just the notebook paper, red cancel marks and margin notes, and the answer boxed on the paper. The app was mostly used to remind a parent how a problem goes, not to teach the child, so the separate answer box, the whys under every line and the automatic second request were more than was wanted.
