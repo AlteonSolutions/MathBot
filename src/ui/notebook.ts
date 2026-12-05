@@ -3,7 +3,7 @@
  * needs as a reminder: the working on paper with red margin notes and the answer boxed on the last
  * line. The method (at the top of the paper), the whys, the check and the tips appear only once
  * the parent has asked for the deeper explanation. Math layout lives in
- * lib/renderMath.ts; this file only arranges steps, notes and callouts on the page. Every piece
+ * lib/renderMath.ts; this file only arranges steps and notes on the page. Every piece
  * of model text is escaped or rendered through renderMath, which escapes.
  */
 import { escapeHtml, renderMath } from "../lib/renderMath";
@@ -15,20 +15,36 @@ import {
   type Step,
 } from "../lib/solution";
 
-function stepRow(step: Step): string {
+/**
+ * Rows at or past `inkFrom` (counted across the whole solution) are new since the last draw and
+ * get the "ink" class, which writes them in from left to right. While the working streams the
+ * paper is redrawn on each new line, and only the new line should animate.
+ */
+interface Ink {
+  next: number;
+  from: number;
+}
+
+function stepRow(step: Step, ink: Ink): string {
   const m = renderMath(step.math);
   if (m.warnings.length > 0) console.warn("math markup", step.math, m.warnings);
+  const fresh = ink.next++ >= ink.from ? " ink" : "";
   const note = step.note.trim() ? `<span class="note">${escapeHtml(step.note)}</span>` : "";
   const why = step.why.trim() ? `<div class="why">${escapeHtml(step.why)}</div>` : "";
-  return `<div class="row${m.tall ? " tall" : ""}"><span class="math">${m.html}</span>${note}</div>${why}`;
+  return `<div class="row${m.tall ? " tall" : ""}${fresh}"><span class="math">${m.html}</span>${note}</div>${why}`;
 }
 
-function callout(kind: "tip" | "work", title: string, text: string): string {
+/**
+ * Notes for the parent, written on the paper under the working: a heading in the teacher's red
+ * pen, then the note in pencil. They used to be white cards with coloured edges, which looked
+ * like any app's alert boxes and nothing like the notebook around them.
+ */
+function paperNote(title: string, text: string): string {
   if (!text.trim()) return "";
-  return `<aside class="callout ${kind}"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></aside>`;
+  return `<div class="h">${escapeHtml(title)}</div><div class="pp-text">${escapeHtml(text)}</div>`;
 }
 
-function problemView(p: Problem): string {
+function problemView(p: Problem, ink: Ink): string {
   // The printed number gets its own ringed mark rather than being joined to the topic with a
   // separator, so "#3" reads as the problem's name on the page and the topic as what it is about.
   const label = p.label.trim() ? `<span class="label">${escapeHtml(p.label.trim())}</span>` : "";
@@ -38,28 +54,33 @@ function problemView(p: Problem): string {
     : `<div class="statement">${renderMath(p.statement).html}</div>`;
   // Written at the top of the paper, the way a teacher notes the method before the working.
   const method = p.method.trim()
-    ? `<div class="pp-method">How to solve: ${escapeHtml(p.method)}</div>`
+    ? `<div class="pp-text pp-method">How to solve: ${escapeHtml(p.method)}</div>`
     : "";
-  const steps = workingWithAnswer(p).map(stepRow).join("");
+  const steps = workingWithAnswer(p)
+    .map((s) => stepRow(s, ink))
+    .join("");
   const check = p.check
     ? `<div class="h">${escapeHtml(p.check.heading || "Check:")}</div>` +
-      p.check.steps.map(stepRow).join("")
+      p.check.steps.map((s) => stepRow(s, ink)).join("")
     : "";
+  const notes =
+    paperNote("Your student's work", p.student_work) +
+    paperNote("Tip for explaining it", p.parent_tip);
   return `
     <section class="problem">
       ${label || topic ? `<h2>${label}${topic}</h2>` : ""}
       ${statement}
-      <div class="pp">${method}${steps}${check}</div>
-      ${callout("work", "Your student's work", p.student_work)}
-      ${callout("tip", "Tip for explaining it", p.parent_tip)}
+      <div class="pp">${method}${steps}${check}${notes}</div>
     </section>`;
 }
 
-export function solutionView(solution: Solution): string {
+/** `inkFrom`: rows from this index on are new and are written in. Omitted: nothing animates. */
+export function solutionView(solution: Solution, inkFrom = Infinity): string {
   if (solution.status !== "solved") {
     const title =
       solution.status === "unreadable" ? "Couldn't read the photo" : "No math problem found";
     return `<section class="problem"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(solution.message)}</p></section>`;
   }
-  return solution.problems.map(problemView).join("");
+  const ink: Ink = { next: 0, from: inkFrom };
+  return solution.problems.map((p) => problemView(p, ink)).join("");
 }
