@@ -13,6 +13,13 @@ old one. Entry format:
 
 ---
 
+### 2026-12-05 – Write the tips on the paper; write new lines in; fold the note away
+
+**Context.** The user found the "Tip for explaining it" and "Your student's work" cards (white boxes with coloured left edges) generic and out of keeping with the notebook, wanted the working to fill the screen more smoothly, and rarely needed the note field now that the viewfinder frames one problem.
+**Decision.** Both notes are written on the paper under the working: a heading in the teacher's red pen, then the note in pencil, like "How to solve" and the check. While the working streams, only the newest line is animated, written in from left to right; the page follows it unless the parent has scrolled up, and the final redraw is skipped when nothing changed so the last line isn't cut short. Explanations fade in where they land. The note field is hidden behind an "Add a note for MathBot" link.
+**Rejected.** A sticky-note style for the tip: another stock device; the paper already has a voice for the teacher's notes.
+**Consequence.** Card callouts are gone from the solution; the only callout left is the error under the photo. Supersedes: the callout styles of 2026-12-04 "Dress the app as graph paper under a camera" for solution notes.
+
 ### 2026-12-05 – Draw the working as it streams; move "How to solve" into the explanation
 
 **Context.** The wait still felt long: an empty page with a spinner and a seconds counter until the whole reply had arrived. The user also wanted "How to solve" to be part of the deeper explanation, written on the paper rather than in its own box.

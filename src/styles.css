@@ -214,32 +214,15 @@ input[type="password"]:focus-visible {
   background: #fff;
 }
 
+/* An error under the photo: red is the teacher's pen, and errors. */
 .callout {
   border-radius: 12px;
   padding: 12px 14px;
   background: #fff;
-  border-left: 5px solid #4a7fb5;
-}
-
-.callout h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
-}
-
-.callout p {
-  margin: 0 0 8px;
-}
-
-.callout p:last-child {
-  margin-bottom: 0;
-}
-
-.callout.work {
-  border-left-color: #d4a017;
 }
 
 .callout.error {
-  border-left-color: var(--red);
+  border-left: 5px solid var(--red);
 }
 
 /* ---------- Home ---------- */
@@ -348,6 +331,12 @@ input[type="password"]:focus-visible {
 
 .text-link {
   align-self: center;
+  /* Also used on <button>: drop the browser's button look so it reads as a link. */
+  font: inherit;
+  color: var(--graphite);
+  background: none;
+  border: 0;
+  min-height: 44px;
   padding: 10px 4px;
   cursor: pointer;
   text-decoration: underline;
@@ -924,12 +913,54 @@ input[type="password"]:focus-visible {
   line-height: 1.6;
 }
 
-/* The method, written on the paper above the working in the same pencil as the steps. */
-.pp-method {
+/* Handwritten notes on the paper (the method, the tip, feedback on the student's work), in the
+   same pencil as the working. */
+.pp-text {
   font-size: 20px;
   line-height: 1.35;
-  padding: 10px 0 12px;
+  padding: 6px 0 12px;
   border-bottom: 1px solid var(--rule);
+}
+
+.pp-method {
+  padding-top: 10px;
+}
+
+/*
+ * A new line of working is written in from left to right, like pen on paper, as the reply
+ * streams. Only rows new since the last draw carry .ink. Reduced motion skips it (rule above).
+ */
+/* Fill "backwards" only: once written, the row has no clip left that could cut off the small
+   red numbers above and below a cancel. */
+.row.ink {
+  animation: write-in 0.5s ease-out backwards;
+}
+
+@keyframes write-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Explanations that arrive after a tap fade in where they land instead of popping in. */
+.explained .why,
+.explained .pp-text,
+.explained .h {
+  animation: fade-in 0.4s ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The switch from the photo being read to the paper. */
+.view.enter {
+  animation: fade-in 0.25s ease-out both;
 }
 
 /* ---------- Notebook paper ---------- */

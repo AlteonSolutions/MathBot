@@ -124,7 +124,14 @@ export function startApp(store: KeyValueStore): void {
     shown = entry;
     renderHeader(entry.thumbnail, entry.hint);
     const y = window.scrollY;
-    el("result-body").innerHTML = solutionView(entry.solution);
+    const body = el("result-body");
+    body.classList.remove("explained");
+    // Coming straight from the live drawing, leave the paper alone if nothing changed, so the
+    // last line's write-in isn't cut short; only lines not drawn yet are written in.
+    const plain = solutionView(entry.solution);
+    if (!inPlace || plain !== lastWritingHtml) {
+      body.innerHTML = inPlace ? solutionView(entry.solution, rowsDrawn) : plain;
+    }
     el("result-saved-warning").hidden = savedOk;
     el("result-writing").hidden = true;
     el("result-actions").hidden = false;
@@ -137,17 +144,29 @@ export function startApp(store: KeyValueStore): void {
    * The working while it is still being written: drawn on the result screen line by line, with
    * the finish actions hidden and a cancel button in their place. Nothing is saved yet.
    */
+  let rowsDrawn = 0;
+  let lastWritingHtml = "";
   function renderWriting(solution: Solution, thumbnail: string, hintText: string): void {
-    if (el("view-result").hidden) {
+    const view = el("view-result");
+    if (view.hidden) {
       shown = null;
+      rowsDrawn = 0;
       renderHeader(thumbnail, hintText);
       el("result-saved-warning").hidden = true;
       el("explain-status").hidden = true;
       el("result-actions").hidden = true;
       el("result-writing").hidden = false;
       show("result");
+      view.classList.remove("enter");
+      void view.offsetWidth; // restart the fade if it ran before
+      view.classList.add("enter");
     }
-    el("result-body").innerHTML = solutionView(solution);
+    // Follow the newest line only if the parent hasn't scrolled up to read something.
+    const following = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
+    el("result-body").innerHTML = solutionView(solution, rowsDrawn);
+    lastWritingHtml = solutionView(solution);
+    rowsDrawn = solution.problems.reduce((n, p) => n + p.steps.length, 0);
+    if (following) el("result-writing").scrollIntoView({ block: "end", behavior: "smooth" });
   }
 
   /**
@@ -197,7 +216,9 @@ export function startApp(store: KeyValueStore): void {
       if (shown?.id === entry.id) {
         shown = done;
         const y = window.scrollY;
-        el("result-body").innerHTML = solutionView(solution);
+        const body = el("result-body");
+        body.classList.add("explained");
+        body.innerHTML = solutionView(solution);
         window.scrollTo(0, y);
       }
     } catch (err) {
@@ -238,6 +259,9 @@ export function startApp(store: KeyValueStore): void {
     photoSource = source;
     el<HTMLImageElement>("preview-img").src = prepared.previewUrl;
     el<HTMLInputElement>("hint-input").value = "";
+    // The note is rarely needed now the viewfinder frames one problem, so it starts folded away.
+    el("hint-field").hidden = true;
+    el("hint-open").hidden = false;
     el("preview-error").hidden = true;
     el("preview-back").textContent =
       source === "camera" ? "Retake photo" : "Pick a different photo";
@@ -316,6 +340,11 @@ export function startApp(store: KeyValueStore): void {
     void onFile(e.currentTarget as HTMLInputElement);
   });
   el("solve-btn").addEventListener("click", () => void solve());
+  el("hint-open").addEventListener("click", () => {
+    el("hint-open").hidden = true;
+    el("hint-field").hidden = false;
+    el<HTMLInputElement>("hint-input").focus();
+  });
   el("snap-btn").addEventListener("click", openCamera);
   el("camera-cancel").addEventListener("click", () => show("home"));
   el("preview-back").addEventListener("click", () => {
